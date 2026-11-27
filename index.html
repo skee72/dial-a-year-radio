@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Dial-a-Year Radio: The Hits</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Share+Tech+Mono&family=VT323&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a night-time car cabin. One column: year odometer, then the dash (the radio face for that year), then the on-air strip, then the glovebox (settings). */
+:root{
+  color-scheme:dark;
+  --cabin:#12100e;        /* cabin at night */
+  --panel:#1d1a17;        /* raised surfaces */
+  --line:#39332c;         /* seams */
+  --ink:#efe6d6;          /* dash lettering */
+  --muted:#a2988a;
+  --glow:#ffb23e;         /* instrument light, shifts with the era */
+  --onair:#ff4a36;        /* the ON AIR lamp only */
+  --disp:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow","Helvetica Neue",Arial,sans-serif;
+  --vfd:"Share Tech Mono",ui-monospace,Menlo,monospace;
+  --dot:"VT323",ui-monospace,Menlo,monospace;
+  --script:"Yellowtail","Brush Script MT",cursive;
+}
+body.eA{--glow:#ffe2a0} body.eB{--glow:#8fe6c4} body.eC{--glow:#5dffb0}
+body.eD{--glow:#ffb23e} body.eE{--glow:#8ecbff} body.eF{--glow:#e9eef5}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(120% 80% at 50% 0,#211c18 0,var(--cabin) 60%);background-color:var(--cabin);color:var(--ink);font:400 16px/1.5 var(--body)}
+.wrap{max-width:1320px;margin:0 auto;padding:14px 16px 48px;display:flex;flex-direction:column;gap:14px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+h1,h2{font-family:var(--disp);font-weight:700;letter-spacing:.02em;margin:0;text-wrap:balance;text-transform:uppercase}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1}
+h2{font-size:22px}
+.mast{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.mast p{margin:0;color:var(--muted);font-size:14px}
+
+/* ---------- year bar ---------- */
+.yearbar{display:grid;grid-template-columns:auto 1fr auto;gap:14px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.odo-row{display:flex;align-items:center;gap:10px}
+.step{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#26221e;font:600 22px/1 var(--disp);cursor:pointer}
+.step:hover{border-color:var(--glow)}
+.odo{display:flex;gap:3px;padding:6px;background:#050505;border-radius:8px;box-shadow:inset 0 0 0 1px #444,inset 0 6px 10px #000}
+.wheel{width:.72em;height:1.15em;overflow:hidden;font:700 34px/1.15 var(--disp);background:linear-gradient(#000,#2b2b2b 45%,#2b2b2b 55%,#000);color:#f4f1e8;border-radius:3px;text-align:center}
+.wheel:last-child{background:linear-gradient(#777,#f4f1e8 45%,#f4f1e8 55%,#777);color:#111}
+.strip{display:block;transform:translateY(calc(var(--d)*-1.15em));transition:transform .45s cubic-bezier(.3,1.3,.5,1)}
+.strip b{display:block;height:1.15em;font-weight:700}
+.ruler{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ruler input{width:100%;accent-color:var(--glow);margin:0}
+.decades{display:flex;flex-wrap:wrap;gap:6px}
+.decades button{border:1px solid var(--line);background:none;border-radius:999px;padding:2px 10px;font:600 14px var(--disp);letter-spacing:.06em;color:var(--muted);cursor:pointer}
+.decades button[aria-pressed=true]{color:#111;background:var(--glow);border-color:var(--glow)}
+.key{border:0;border-radius:10px;padding:12px 18px;font:700 18px var(--disp);letter-spacing:.06em;text-transform:uppercase;background:var(--glow);color:#14110f;cursor:pointer;white-space:nowrap}
+.key[aria-pressed=true]{background:#2a2622;color:var(--ink);box-shadow:inset 0 0 0 1px var(--glow)}
+
+/* ---------- the dash ---------- */
+.stage{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:center}
+.dash{display:flex;flex-direction:column;gap:8px;min-width:0;container-type:inline-size}
+.facecap{margin:0;color:var(--muted);font:500 15px var(--disp);letter-spacing:.08em;text-transform:uppercase}
+.radio{font-size:clamp(5.3px,1.5vw,15px);font-size:clamp(4.4px,1.62cqw,15px);width:60em;max-width:100%;margin:0 auto;user-select:none;-webkit-user-select:none;position:relative}
+.radio button{cursor:pointer;font-family:var(--disp)}
+.knob{--v:.5;width:7em;aspect-ratio:1;border-radius:50%;position:relative;cursor:grab;touch-action:none;transform:rotate(calc((var(--v) - .5)*270deg));
+  background:repeating-conic-gradient(#0000 0 5deg,#0002 5deg 10deg),radial-gradient(circle at 35% 30%,#fff,#b9bcbf 45%,#6f7376);box-shadow:0 .4em .8em #000a,inset 0 0 0 .12em #fff6}
+.knob::after{content:"";position:absolute;left:50%;top:7%;width:.36em;height:26%;margin-left:-.18em;border-radius:.2em;background:#1c1c1c}
+.kw{display:flex;flex-direction:column;align-items:center;gap:.7em}
+.kw span{font:600 1em var(--disp);letter-spacing:.2em}
+.needle{position:absolute;top:0;bottom:0;width:.28em;margin-left:-.14em;left:calc(5% + var(--pos,.5)*90%);background:#d6321f;box-shadow:0 0 .5em #d6321f88;transition:left .55s cubic-bezier(.3,1.2,.5,1)}
+.bars{display:flex;align-items:flex-end;gap:.25em;height:100%}
+.bars i{flex:1;height:calc(var(--h,.08)*100%);min-height:6%;background:currentColor;-webkit-mask:repeating-linear-gradient(0deg,#000 0 .32em,#0000 .32em .5em);mask:repeating-linear-gradient(0deg,#000 0 .32em,#0000 .32em .5em)}
+
+/* A · 1950–1964 · chrome AM set in a painted steel dash */
+.fA{padding:3em 2.6em;border-radius:1.2em;background:linear-gradient(#6f9aa0,#3f6167);box-shadow:inset 0 .2em 0 #a9cfd3,inset 0 -1em 2em #0004}
+.fA .bezel{display:grid;grid-template-columns:8em 1fr 8em;gap:1.8em;align-items:center;padding:1.8em 2em;border-radius:1.6em;background:linear-gradient(180deg,#fafaf7,#a3a7a9 46%,#ecedec 54%,#7b7f81);box-shadow:inset 0 0 0 .15em #fff9,0 .7em 1.4em #0008}
+.fA .dial{height:9.5em;border-radius:.6em;position:relative;overflow:hidden;background:linear-gradient(#e8dcb8,#cdb983);box-shadow:inset 0 0 0 .22em #4b3e25,inset 0 0 2em #5b3f1688;transition:background .4s,box-shadow .4s}
+.fA.on .dial{background:linear-gradient(#fff6d6,#ffe19a);box-shadow:inset 0 0 0 .22em #4b3e25,inset 0 0 2.4em #ffb84a88,0 0 2em #ffd98a55}
+.fA .nums i{position:absolute;top:.5em;transform:translateX(-50%);font:600 2.3em/1 var(--disp);font-style:normal;color:#3a2a12;left:calc(5% + var(--p)*90%)}
+.fA .ticks{position:absolute;left:5%;right:5%;top:4.4em;height:1.2em;background:repeating-linear-gradient(90deg,#3a2a12 0 .12em,#0000 .12em 1.6%)}
+.fA .cd{position:absolute;top:5.9em;transform:translateX(-50%);left:calc(5% + var(--p)*90%);font-size:1.1em;color:#b3261c;line-height:1}
+.fA .script{position:absolute;left:5%;bottom:.25em;font:400 2.3em/1 var(--script);color:#7a2a1c}
+.fA .tech{position:absolute;right:5%;bottom:.7em;font:600 .95em var(--disp);letter-spacing:.22em;color:#5a4420}
+.fA .pushes,.fB .pushes{display:grid;grid-template-columns:repeat(5,1fr);gap:.5em;margin-top:1em}
+.fA .push{white-space:nowrap;padding:0;height:3.6em;border:0;border-radius:.3em;background:linear-gradient(#fff,#b9bcbe 50%,#e7e8e8 52%,#8d9193);box-shadow:0 .32em 0 #4f5356,inset 0 0 0 .08em #fff;font-weight:600;font-size:.9em;letter-spacing:.03em;color:#2b2b2b;text-transform:uppercase;transition:transform .1s,box-shadow .1s}
+.fA .push[aria-pressed=true],.fB .push[aria-pressed=true]{transform:translateY(.26em);box-shadow:0 .06em 0 #000}
+.fA .push[aria-pressed=true]{color:#b3261c}
+
+/* B · 1965–1977 · AM/FM slide-rule, 8-track, woodgrain */
+.fB{padding:2.6em;border-radius:1em;background:repeating-linear-gradient(91deg,#6b3d1c 0 .5em,#7c4a24 .5em .8em,#5a3115 .8em 1.7em,#6f4120 1.7em 2.1em);box-shadow:inset 0 0 3em #0009,inset 0 .15em 0 #b17a45}
+.fB .plate{background:#0d0d0d;border-radius:.5em;padding:1.4em 1.6em;box-shadow:0 0 0 .3em #c9cccd,0 0 0 .42em #5d6163,0 .8em 1.4em #000a}
+.fB .top{display:grid;grid-template-columns:7em 1fr 7em;gap:1.6em;align-items:center}
+.fB .knob{background:repeating-conic-gradient(#0000 0 6deg,#0005 6deg 12deg),radial-gradient(circle at 35% 30%,#e9e9e9,#8a8d90 40%,#2a2a2a 62%,#0a0a0a 64%)}
+.fB .knob::after{background:#fff}
+.fB .kw span{color:#cfd2d3}
+.fB .dial{height:8em;position:relative;border-radius:.3em;overflow:hidden;background:#07100d;box-shadow:inset 0 0 0 .12em #6a6e70;color:#55685f;transition:color .4s,background .4s}
+.fB.on .dial{color:var(--glow);background:#0b2019;text-shadow:0 0 .6em #8fe6c488}
+.fB .row{position:absolute;left:0;right:0;height:2.4em}
+.fB .row.fm{top:.5em}.fB .row.am{top:3.2em}
+.fB .row b{position:absolute;left:1.2%;top:.2em;font:700 1.15em var(--disp);letter-spacing:.1em}
+.fB .row i{position:absolute;transform:translateX(-50%);left:calc(10% + var(--p)*85%);font:600 1.75em/1.2 var(--disp);font-style:normal}
+.fB .ticks{position:absolute;left:10%;right:5%;top:2.75em;height:.5em;background:repeating-linear-gradient(90deg,currentColor 0 .1em,#0000 .1em 2%)}
+.fB .needle{left:calc(10% + var(--pos,.5)*85%);background:#ff7a1a;box-shadow:0 0 .6em #ff7a1a}
+.fB .lamps{position:absolute;left:5%;right:5%;bottom:.45em;display:flex;justify-content:space-between;font:600 .95em var(--disp);letter-spacing:.2em}
+.fB .lamps u{text-decoration:none;color:#51302a}
+.fB.on.fmband .lamps u{color:#ff4a36;text-shadow:0 0 .6em #ff4a36}
+.fB .push{height:3em;border:0;border-radius:.2em;background:linear-gradient(#d9dbdc 0 22%,#1b1b1b 23%,#2d2d2d);box-shadow:0 .3em 0 #000;color:#c9cccd;font-weight:600;font-size:.92em;letter-spacing:.04em;text-transform:uppercase;padding:.5em 0 0;white-space:nowrap}
+.fB .push[aria-pressed=true]{color:#ff9a4a}
+.fB .deck{display:grid;grid-template-columns:1fr auto;gap:1.2em;align-items:center;margin-top:1.3em}
+.fB .slot{height:3.6em;border:0;border-radius:.3em;background:linear-gradient(#000,#161616);box-shadow:inset 0 0 0 .2em #2e2e2e,inset 0 .8em 1em #000;position:relative;color:#8c8f90;font-weight:600;font-size:1em;letter-spacing:.3em}
+.fB.files .slot{background:linear-gradient(#e7dfc9 0 70%,#b7422e 70%);color:#222;box-shadow:inset 0 0 0 .2em #2e2e2e}
+.fB .badge{font:700 1.2em var(--disp);letter-spacing:.3em;color:#c9cccd}
+
+/* C · 1978–1988 · cassette, digital tuning, equalizer */
+.fC{padding:1.6em;border-radius:.6em;background:linear-gradient(#232326,#151517);box-shadow:inset 0 0 0 .14em #45454a,0 .8em 1.4em #000a;display:grid;grid-template-columns:17em 1fr 12.5em;gap:1.4em;color:#c8c8cc}
+.fC .door{height:11.5em;border-radius:.4em;background:linear-gradient(135deg,#2d2d31,#0c0c0d);box-shadow:inset 0 0 0 .14em #55555b;display:flex;align-items:center;justify-content:space-around;padding:0 1.6em;border:0;width:100%}
+.fC .reel{width:4.2em;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#d8d8d8 0 20deg,#1a1a1a 20deg 60deg);box-shadow:inset 0 0 0 1.1em #0b0b0b,0 0 0 .14em #666}
+.fC.on.files .reel{animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fC .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.4em;margin-top:.8em}
+.fC .keys button,.fC .pre button{height:2.6em;border:0;border-radius:.2em;background:linear-gradient(#e2e2e4,#9a9aa0);color:#111;font-weight:700;font-size:1.05em;letter-spacing:.06em;box-shadow:0 .2em 0 #000}
+.fC .pre{display:grid;grid-template-columns:repeat(5,1fr);gap:.4em;margin-top:.8em}
+.fC .pre button[aria-pressed=true]{background:linear-gradient(#b8ffdc,#5dffb0)}
+.fC .vfd{height:11.5em;border-radius:.3em;background:#04100a;box-shadow:inset 0 0 0 .14em #000,inset 0 0 2em #000;padding:.8em 1.2em;font-family:var(--vfd);color:#184a33;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr auto;gap:.2em 1em;transition:color .3s}
+.fC.on .vfd{color:var(--glow);text-shadow:0 0 .5em #5dffb099}
+.fC .vfd .ind{font-size:1.15em;letter-spacing:.14em;grid-column:1/-1}
+.fC .vfd .freq{font-size:5.6em;align-self:center;line-height:1}
+.fC .vfd .name{font-size:1.3em;letter-spacing:.12em;grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fC .eq{height:7em;border-radius:.3em;background:#0a0a0b;box-shadow:inset 0 0 0 .14em #000;padding:.8em;color:#1c4a35}
+.fC.on .eq{color:var(--glow)}
+.fC .side{display:flex;flex-direction:column;gap:.8em;align-items:center}
+.fC .side .eq{width:100%}
+.fC .knob{width:4.6em;background:repeating-conic-gradient(#0000 0 8deg,#0006 8deg 16deg),radial-gradient(circle at 35% 30%,#f4f4f4,#8e8e94 55%,#44444a)}
+.fC .print{font:600 .85em var(--disp);letter-spacing:.2em;color:#8a8a90}
+
+/* D · 1989–2002 · detachable-face CD head unit */
+.fD{padding:1.2em 1.6em 1.4em;border-radius:.9em;background:linear-gradient(#303136,#17181b);box-shadow:inset 0 .14em 0 #55575d,0 .8em 1.4em #000a;color:#b9bbc2}
+.fD .cdslot{height:.7em;border-radius:.4em;background:#000;box-shadow:inset 0 0 0 .1em #44464c;margin:0 14em .5em 1em}
+.fD .print{display:flex;justify-content:space-between;font:600 .85em var(--disp);letter-spacing:.2em;margin-bottom:.8em;color:#8d9099}
+.fD .body{display:grid;grid-template-columns:8em 1fr 14em;gap:1.4em;align-items:center}
+.fD .knob{width:7.4em;background:repeating-conic-gradient(#0000 0 7deg,#0007 7deg 14deg),radial-gradient(circle,#2d2e33 0 55%,#111 57%);box-shadow:0 0 0 .3em #0a0a0a,0 0 0 .42em #5a3d12}
+.fD.on .knob{box-shadow:0 0 0 .3em #0a0a0a,0 0 0 .42em var(--glow),0 0 1.2em #ffb23e66}
+.fD .knob::after{background:var(--glow)}
+.fD .lcd{height:9em;border-radius:.3em;background:#140d02;box-shadow:inset 0 0 0 .16em #000;padding:.7em 1.1em;color:#4a3410;display:grid;grid-template-columns:1fr 9em;grid-template-rows:auto 1fr auto;gap:.1em 1em;transition:color .3s}
+.fD.on .lcd{color:var(--glow);background:#1e1403;text-shadow:0 0 .4em #ffb23e77}
+.fD .lcd .ind{grid-column:1/-1;font:600 1em var(--disp);letter-spacing:.2em}
+.fD .lcd .freq{font:400 4.4em/1 var(--vfd)}
+.fD .lcd .name{font:400 2em/1 var(--dot);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fD .lcd .bars{grid-row:2/4;grid-column:2}
+.fD .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.45em}
+.fD .grid button{height:2.4em;border:0;border-radius:1em;background:linear-gradient(#45474e,#24252a);color:#d7d9e0;font-weight:600;font-size:1em;letter-spacing:.08em;box-shadow:0 .16em 0 #000,inset 0 .08em 0 #666}
+.fD .grid button[aria-pressed=true]{color:#111;background:var(--glow)}
+
+/* E · 2003–2012 · factory CD stereo with AUX and satellite */
+.fE{padding:1.6em 2em 1.8em;border-radius:1.4em;background:linear-gradient(#c5c9ce,#8c9198);box-shadow:inset 0 .15em 0 #fff8,0 .8em 1.4em #000a;color:#22262b}
+.fE .cdslot{height:.8em;border-radius:.4em;background:#1a1c1f;margin:0 8em .9em;box-shadow:inset 0 .2em .3em #000}
+.fE .lcd{height:8em;border-radius:.5em;background:#07204a;box-shadow:inset 0 0 0 .2em #14171b;padding:.8em 1.4em;color:#1f3f78;font-family:var(--dot);display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 1.6em;transition:color .3s,background .3s}
+.fE.on .lcd{background:#0b3a8c;color:#dff0ff;text-shadow:0 0 .4em #8ecbff}
+.fE .lcd .freq{font-size:5.4em;line-height:.9;grid-row:1/3}
+.fE .lcd .ind{font-size:1.9em;line-height:1;letter-spacing:.08em}
+.fE .lcd .name{font-size:2.6em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fE .ctl{display:grid;grid-template-columns:1fr 9em 1fr;gap:1.6em;align-items:center;margin-top:1.2em}
+.fE .grp{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+.fE .grp button{height:2.8em;border:0;border-radius:.4em;background:linear-gradient(#f2f3f5,#b3b7bd);color:#22262b;font-weight:700;font-size:1.05em;letter-spacing:.06em;box-shadow:0 .16em 0 #555a,inset 0 .08em 0 #fff}
+.fE .grp button[aria-pressed=true]{background:linear-gradient(#cfe6ff,#8ecbff)}
+.fE .knob{width:8.4em;margin:auto;background:repeating-conic-gradient(#0000 0 6deg,#0003 6deg 12deg),radial-gradient(circle at 35% 30%,#fafbfc,#aeb2b8 55%,#6f747b)}
+.fE .knob::after{background:#0b3a8c}
+.fE .jack{display:flex;align-items:center;gap:.6em;font:700 .9em var(--disp);letter-spacing:.2em;margin-top:.8em;justify-content:center}
+.fE .jack::before{content:"";width:1.2em;aspect-ratio:1;border-radius:50%;background:#111;box-shadow:0 0 0 .2em #6d7178}
+
+/* F · 2013–2025 · touchscreen */
+.fF{padding:1em;border-radius:1.6em;background:#08090a;box-shadow:inset 0 0 0 .12em #2c2e33,0 .8em 1.6em #000c;color:#e9eef5;font-family:var(--body)}
+.fF .screen{border-radius:1em;background:linear-gradient(160deg,#18202b,#0c1016);padding:1.2em 1.6em 1.4em;display:grid;gap:1.1em;filter:brightness(.45);transition:filter .4s}
+.fF.on .screen{filter:none}
+.fF .status{display:flex;justify-content:space-between;font-size:1.1em;color:#9fb0c3}
+.fF .now{display:grid;grid-template-columns:8.5em 1fr auto;gap:1.6em;align-items:center}
+.fF .art{aspect-ratio:1;border-radius:1em;background:conic-gradient(from var(--hue,40deg),#ff8a3d,#e23c6b,#5a4be0,#22b8a6,#ff8a3d);display:grid;place-items:center;font:700 2em var(--disp);color:#fff;text-shadow:0 .1em .4em #0008}
+.fF .name{font:600 2.4em/1.1 var(--body)}
+.fF .sub{font-size:1.25em;color:#9fb0c3}
+.fF .vol{display:flex;align-items:center;gap:.6em}
+.fF .vol button,.fF .pwr{width:3em;height:3em;border-radius:50%;border:0;background:#243042;color:#e9eef5;font:600 1.5em var(--body)}
+.fF .volbar{width:8em;height:.5em;border-radius:1em;background:#243042;overflow:hidden}
+.fF .volbar i{display:block;height:100%;width:calc(var(--v,.7)*100%);background:#e9eef5}
+.fF .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:.7em}
+.fF .tiles button{border:0;border-radius:.9em;padding:.9em .6em;background:#1c2634;color:#e9eef5;font:500 1.25em var(--body);text-align:left;min-height:4.4em}
+.fF .tiles button small{display:block;color:#9fb0c3;font-size:.8em}
+.fF .tiles button[aria-pressed=true]{background:#e9eef5;color:#0c1016}
+.fF .tiles button[aria-pressed=true] small{color:#48566a}
+
+.tube{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ytbox{width:100%;aspect-ratio:16/9;min-height:200px;background:#000;border-radius:8px;overflow:hidden}
+.ytbox iframe{width:100%;height:100%;display:block;border:0}
+.ytmsg{height:100%;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:20px;color:#efe6d6;font-size:15px;line-height:1.45}
+.ytmsg b{font:700 20px var(--disp);letter-spacing:.04em;text-transform:uppercase}
+.tube p{margin:0;color:var(--muted);font-size:13px}
+/* ---------- on air ---------- */
+.onair{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;grid-template-columns:auto 1fr auto;gap:12px 16px;align-items:center}
+.lamp{font:700 15px var(--disp);letter-spacing:.2em;padding:6px 10px;border-radius:6px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.lamp.live{color:#14110f;background:var(--glow);border-color:var(--glow)}
+.lamp.dj{color:#fff;background:var(--onair);border-color:var(--onair);box-shadow:0 0 18px #ff4a3688}
+.np{min-width:0}
+.np p{margin:0}
+#np-title{font:600 22px/1.15 var(--disp);letter-spacing:.03em;text-transform:uppercase}
+#np-sub{color:var(--muted);font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#26221e;border-radius:8px;padding:8px 12px;font:600 15px var(--disp);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.btn:hover{border-color:var(--glow)}
+.btn:disabled{opacity:.45;cursor:default}
+.djbox{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+#dj-text{margin:0;font-size:18px;line-height:1.45;max-width:65ch}
+#dj-src,.links{margin:0;color:var(--muted);font-size:14px}
+a{color:var(--glow)}
+
+/* ---------- glovebox ---------- */
+.glove{display:grid;grid-template-columns:1fr;gap:16px;max-width:640px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.form label{display:flex;flex-direction:column;gap:4px;font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);min-width:0}
+.form .wide{grid-column:1/-1}
+.form input,.form select{background:#14110f;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:400 16px var(--body);color:var(--ink);width:100%;min-width:0;text-transform:none;letter-spacing:0}
+.check{flex-direction:row!important;align-items:center;gap:8px!important}
+.check input{width:auto}
+#filelist{margin:0;padding-left:18px;color:var(--ink);font-size:14px;max-height:120px;overflow:auto}
+footer{color:var(--muted);font-size:14px;max-width:70ch}
+footer p{margin:0 0 6px}
+@media (max-width:860px){.stage{grid-template-columns:1fr;gap:10px}.facecap{font-size:12px}}
+@media (max-width:720px){
+  .yearbar{grid-template-columns:1fr}
+  .odo-row{justify-content:center}
+  .glove{grid-template-columns:1fr}
+  .onair{grid-template-columns:auto 1fr}
+  .btns{grid-column:1/-1}
+  .form{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.strip,.needle{transition:none}.fC.on.files .reel{animation:none}}
+</style>
+</head>
+<body class="eB">
+<div class="wrap">
+  <header class="mast">
+    <h1>Dial-a-Year Radio</h1>
+    <p>Pick a year. The radio plays what was on the air back then, and the DJ tells you what was going on. You don't pick the songs. Nobody did.</p>
+  </header>
+
+  <section class="yearbar" aria-label="Year">
+    <div class="odo-row">
+      <button class="step" id="yr-dn" aria-label="One year earlier">&minus;</button>
+      <div class="odo" id="odo" role="img" aria-label="Year"></div>
+      <button class="step" id="yr-up" aria-label="One year later">+</button>
+    </div>
+    <div class="ruler">
+      <input type="range" id="yr" min="1950" max="2025" step="1" value="1972" aria-label="Year">
+      <div class="decades" id="decades"></div>
+    </div>
+    <button class="key" id="power" aria-pressed="false">Turn the radio on</button>
+  </section>
+
+  <div class="stage">
+  <section class="dash">
+    <div id="dash"></div>
+    <p class="facecap" id="facecap"></p>
+  </section>
+
+  <section class="tube" id="tube" aria-label="Now playing on YouTube">
+    <div class="ytbox"><div id="yt"></div></div>
+    <p id="yt-note">The records play in YouTube's own player, from the artists' official channels. Any ads are YouTube's.</p>
+  </section>
+  </div>
+
+  <section class="onair" aria-label="On air">
+    <div class="lamp" id="lamp">Radio off</div>
+    <div class="np"><p id="np-title"></p><p id="np-sub"></p></div>
+    <div class="btns">
+      <button class="btn" id="skip" hidden>Next song</button>
+      <button class="btn" id="cue">Cue the DJ</button>
+    </div>
+    <div class="djbox">
+      <p id="dj-text" aria-live="polite"></p>
+      <p id="dj-src"></p>
+      <p class="links">More from this year: <a id="lk-yt" target="_blank" rel="noopener">Search the hits of the year</a> or read <a id="lk-wp" target="_blank" rel="noopener">that year in music</a>.</p>
+    </div>
+  </section>
+
+  <div class="glove">
+    <section class="card">
+      <h2>Make it your station</h2>
+      <form class="form" id="cfg">
+        <label>Call letters<input id="cfg-call" maxlength="8" autocomplete="off"></label>
+        <label>DJ name<input id="cfg-dj" maxlength="30" autocomplete="off"></label>
+        <label>Your town<input id="cfg-town" maxlength="40" placeholder="Anytown" autocomplete="off"></label>
+        <label>DJ style<select id="cfg-vibe">
+          <option value="a smooth, warm late-night voice">Smooth late-night</option>
+          <option value="a fast-talking, high-energy Top 40 jock">Fast-talking Top 40</option>
+          <option value="a dry, precise newsreader">Dry newsreader</option>
+          <option value="a goofy morning-show host who loves a pun">Goofy morning show</option>
+        </select></label>
+        <label class="wide">What should the DJ talk about?<input id="cfg-focus" maxlength="80" placeholder="sports, movies, new cars, prices&hellip;" autocomplete="off"></label>
+        <label>DJ comes on<select id="cfg-every">
+          <option value="1">After every song</option><option value="2">Every 2 songs</option><option value="3">Every 3 songs</option>
+        </select></label>
+        <label hidden>Song length<select id="cfg-len">
+          <option value="45">Short, about 45 seconds</option><option value="80">Medium, about 80 seconds</option><option value="140">Long, over 2 minutes</option>
+        </select></label>
+        <label id="voice-wrap">DJ voice<select id="cfg-voice">
+          <option value="buttery">Buttery</option><option value="rounded">Rounded</option><option value="airy">Airy</option><option value="glassy">Glassy</option>
+        </select></label>
+        <label class="check"><input type="checkbox" id="cfg-speak" checked> Speak the DJ breaks out loud</label>
+        <button class="btn wide" type="submit">Save my station</button>
+      </form>
+      <p id="cfg-note">Saved in this browser only, so everyone you share this with gets their own station.</p>
+    </section>
+  </div>
+
+  <footer>
+    <p>The record library holds 98 hits, at least ten from every decade, and each year plays the records from within two years of it. Every one is embedded from the artist's or label's own YouTube upload.</p>
+    <p>The DJ reads from a built-in almanac of things that happened each year.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const Y0=1950, Y1=2025;
+
+/* ================= almanac: two true things per year, in the DJ's present tense ================= */
+const FACTS={
+1950:["The Peanuts comic strip makes its newspaper debut this October.","The first credit card you can use at more than one restaurant, the Diners Club card, arrives this year."],
+1951:["I Love Lucy has its premiere on CBS this fall.","J. D. Salinger's novel The Catcher in the Rye is in the bookstores this summer."],
+1952:["Britain has a new monarch, the young Queen Elizabeth the Second.","General Dwight Eisenhower wins the White House in a landslide."],
+1953:["Edmund Hillary and Tenzing Norgay have reached the top of Mount Everest.","The very first Chevrolet Corvette rolls off the line in Flint, Michigan."],
+1954:["Roger Bannister of England runs the mile in under four minutes, the first man ever to do it.","The Supreme Court rules school segregation unconstitutional in Brown versus Board of Education."],
+1955:["Disneyland opens its gates in Anaheim, California this July.","In Montgomery, Alabama, Rosa Parks refuses to give up her seat on a city bus."],
+1956:["Elvis Presley makes his first appearance on The Ed Sullivan Show.","President Eisenhower signs the act that will build the Interstate Highway System."],
+1957:["The Soviet Union has put Sputnik, the first artificial satellite, into orbit.","The Brooklyn Dodgers say they are heading west to Los Angeles."],
+1958:["A new agency called NASA opens for business this October.","Kids everywhere are spinning a plastic ring called the Hula Hoop."],
+1959:["Alaska and Hawaii join the Union as the forty-ninth and fiftieth states.","A new fashion doll named Barbie makes her debut at the toy fair in New York."],
+1960:["Senator Kennedy and Vice President Nixon meet in the first televised presidential debate.","Chubby Checker has the whole country doing the Twist."],
+1961:["Soviet cosmonaut Yuri Gagarin is the first human in space, with Alan Shepard following for America.","Roger Maris of the Yankees hits his sixty-first home run of the season."],
+1962:["John Glenn orbits the Earth three times aboard Friendship 7.","The first Walmart store opens in Rogers, Arkansas."],
+1963:["The post office introduces five-digit ZIP codes this summer.","A quarter of a million people gather at the March on Washington to hear Dr. King."],
+1964:["The Beatles play The Ed Sullivan Show and about seventy-three million people tune in.","Ford unveils a sporty new car called the Mustang at the New York World's Fair."],
+1965:["Ford is offering a factory eight-track tape player in its new models.","President Johnson signs the Voting Rights Act into law."],
+1966:["A new science fiction show called Star Trek premieres on NBC.","Batman, starring Adam West, is the hit of the television season."],
+1967:["The Green Bay Packers beat Kansas City thirty-five to ten in the very first Super Bowl.","Young people are flocking to San Francisco for what they call the Summer of Love."],
+1968:["Apollo 8 carries three astronauts around the Moon at Christmas.","A news program called 60 Minutes debuts on CBS."],
+1969:["Neil Armstrong and Buzz Aldrin walk on the Moon.","The New York Mets, of all teams, are World Series champions."],
+1970:["Millions turn out for the first Earth Day this April.","The Beatles have gone their separate ways."],
+1971:["The voting age drops to eighteen with the Twenty-sixth Amendment.","Walt Disney World opens near Orlando, Florida."],
+1972:["President Nixon makes a historic visit to China.","A new coin-operated video game called Pong shows up in a California bar.","The Miami Dolphins are on their way to a perfect season."],
+1973:["Secretariat wins the Triple Crown, taking the Belmont by thirty-one lengths.","An oil embargo has drivers lining up at the gas pumps."],
+1974:["Hank Aaron hits home run number seven hundred fifteen and passes Babe Ruth.","President Nixon resigns and Gerald Ford takes the oath of office."],
+1975:["A late-night comedy show called Saturday Night premieres live from New York.","Jaws has moviegoers thinking twice about the beach."],
+1976:["America celebrates its two hundredth birthday this Fourth of July.","Two fellows named Steve start a computer company called Apple."],
+1977:["A space adventure called Star Wars has lines around the block.","New York City goes dark in a blackout that lasts into the next day."],
+1978:["An arcade game called Space Invaders is swallowing quarters by the million.","A lasagna-loving cat named Garfield joins the funny pages."],
+1979:["Sony starts selling a pocket-size stereo tape player called the Walkman.","The Pittsburgh Pirates and Steelers both bring championships home."],
+1980:["The United States hockey team stuns the Soviets at Lake Placid, the Miracle on Ice.","A hungry yellow fellow named Pac-Man arrives in the arcades."],
+1981:["The space shuttle Columbia makes its first flight.","A cable channel called MTV signs on, playing music videos around the clock."],
+1982:["The first compact disc players go on sale in Japan.","E.T. the Extra-Terrestrial is the biggest movie of the year."],
+1983:["Sally Ride becomes the first American woman in space.","More than a hundred million people watch the final episode of M*A*S*H."],
+1984:["Apple introduces the Macintosh with a commercial during the Super Bowl.","Los Angeles hosts the Summer Olympics."],
+1985:["Live Aid fills stadiums in London and Philadelphia for famine relief.","The Nintendo Entertainment System arrives in American stores."],
+1986:["Halley's Comet swings past the Earth for the first time in seventy-six years.","The New York Mets win the World Series in seven games."],
+1987:["The Dow drops more than twenty-two percent in a single day they are calling Black Monday.","A cartoon family called the Simpsons shows up in shorts on The Tracey Ullman Show."],
+1988:["Compact discs are outselling vinyl records for the first time.","Seoul, South Korea, hosts the Summer Olympics."],
+1989:["The Berlin Wall has come down.","Nintendo's hand-held Game Boy is the gift of the year."],
+1990:["The Hubble Space Telescope rides into orbit aboard the shuttle Discovery.","East and West Germany are one country again."],
+1991:["The World Wide Web opens to the public.","The Soviet Union is dissolved at the end of the year."],
+1992:["The Dream Team takes basketball gold in Barcelona.","The Mall of America opens in Minnesota."],
+1993:["Jurassic Park is stomping all over the box office.","A program called Mosaic lets you browse the Web with pictures."],
+1994:["The Channel Tunnel opens between England and France.","The New York Rangers win the Stanley Cup for the first time since 1940."],
+1995:["Windows 95 goes on sale at midnight.","Toy Story is the first feature film animated entirely by computer."],
+1996:["Atlanta hosts the Summer Olympics.","Scientists in Scotland clone a sheep and name her Dolly."],
+1997:["The Mars Pathfinder lands on the Fourth of July with a little rover aboard.","The first Harry Potter book is published in Britain."],
+1998:["Two graduate students start a search company called Google.","Mark McGwire finishes the season with seventy home runs."],
+1999:["Everyone is asking whether the computers will survive Y2K.","A program called Napster has college students swapping music files."],
+2000:["The clocks roll over to the year 2000 and the lights stay on.","The Yankees beat the Mets in the first Subway Series since 1956."],
+2001:["Apple introduces a music player called the iPod, a thousand songs in your pocket.","An online encyclopedia anyone can edit, called Wikipedia, gets started."],
+2002:["Euro notes and coins go into circulation across a dozen countries.","Salt Lake City hosts the Winter Olympics."],
+2003:["The Human Genome Project is declared complete.","The iTunes Music Store opens, selling songs for ninety-nine cents each."],
+2004:["A site called The Facebook launches from a Harvard dorm room.","The Boston Red Sox win the World Series for the first time since 1918."],
+2005:["A video-sharing site called YouTube gets its first upload.","Microsoft's Xbox 360 goes on sale in time for the holidays."],
+2006:["Astronomers vote to reclassify Pluto as a dwarf planet.","A short-message service called Twitter gets started."],
+2007:["The first iPhone goes on sale in June.","The seventh and final Harry Potter book is published."],
+2008:["Michael Phelps wins eight gold medals in Beijing.","Barack Obama is elected president."],
+2009:["A US Airways jet lands safely on the Hudson River and everyone aboard survives.","Full-power TV stations in the United States switch from analog to digital."],
+2010:["Apple's first iPad goes on sale.","A photo-sharing app called Instagram launches."],
+2011:["The space shuttle program ends with the final flight of Atlantis.","Prince William and Catherine Middleton are married at Westminster Abbey."],
+2012:["NASA's Curiosity rover lands on Mars.","London hosts the Summer Olympics."],
+2013:["Oxford Dictionaries names selfie its word of the year.","Pope Francis is elected, the first pope from the Americas."],
+2014:["People everywhere are dumping ice water on their heads for the Ice Bucket Challenge.","A European probe called Philae lands on a comet."],
+2015:["The New Horizons spacecraft flies past Pluto and sends back the first close-up pictures.","A musical called Hamilton opens on Broadway."],
+2016:["The Chicago Cubs win the World Series for the first time since 1908.","People are wandering the parks catching creatures in Pokémon Go."],
+2017:["A total solar eclipse crosses the United States from coast to coast.","Nintendo releases a new console called the Switch."],
+2018:["A Falcon Heavy rocket launches a red sports car toward the orbit of Mars.","France wins the World Cup in Russia."],
+2019:["Astronomers release the first picture ever taken of a black hole.","The United States women win their fourth World Cup."],
+2020:["Much of the world is working and going to school from the kitchen table.","Astronauts ride a commercial spacecraft to orbit for the first time."],
+2021:["NASA's Perseverance rover lands on Mars, with a little helicopter along for the ride.","Tokyo holds the Summer Olympics a year later than planned."],
+2022:["The James Webb Space Telescope sends back its first full-color images.","Argentina wins the World Cup in Qatar."],
+2023:["Barbie and Oppenheimer open on the same day, and people go see both.","India lands a spacecraft near the south pole of the Moon."],
+2024:["A total solar eclipse crosses North America in April.","Paris hosts the Summer Olympics."],
+2025:["The Philadelphia Eagles win the Super Bowl.","Cardinals elect Pope Leo the Fourteenth, the first pope born in the United States."]
+};
+const SLANG={195:["Hey there, cats and kittens.","Hold on to your hats, gang."],196:["Groovy, baby.","That one was out of sight."],197:["Right on.","Keep on truckin', everybody."],198:["Totally awesome.","That was rad."],199:["That was the bomb.","Sweet."],200:["That one's off the hook.","Fresh."],201:["That one slaps.","Epic."],202:["No skips on this station.","Certified banger."]};
+
+/* ================= eras, stations ================= */
+const eraOf=y=>y<1965?'A':y<1978?'B':y<1989?'C':y<2003?'D':y<2013?'E':'F';
+const LINEUP=[[1950,'bigband crooner country doowop folk'],[1955,'rocknroll doowop crooner country bigband'],[1961,'rocknroll surf doowop country folk'],
+[1964,'beat soul surf folk country'],[1967,'psych soul beat folk country'],[1970,'funk softrock rock soul country'],[1975,'disco funk rock softrock country'],
+[1980,'synthpop newwave arena electro softrock'],[1985,'synthpop arena ballad electro newwave'],[1990,'grunge boombap house rnb country'],
+[1997,'poppunk boombap rnb house country'],[2004,'club poppunk rnb boombap indie'],[2010,'edm indie rnb club boombap'],[2016,'trap edm indie rnb lofi']];
+const AMF=[570,770,1010,1260,1520], FMF=[89.7,93.3,97.1,101.5,105.9];
+function stationsFor(y){
+  const am=y<1968, n=y<1960?'Hit Parade':'Top 40';
+  return [0,1,2,3,4].map(i=>({k:'',n,am,f:am?AMF[i]:FMF[i],fs:am?String(AMF[i]):FMF[i].toFixed(1),ab:am?String(AMF[i]):FMF[i].toFixed(1)}));
+}
+const amPos=f=>(f-530)/(1620-530), fmPos=f=>(f-87.5)/(108.5-87.5);
+
+/* ================= music: styles ================= */
+const BL='I7 I7 I7 I7 IV7 IV7 I7 I7 V7 IV7 I7 V7';
+const E8='x.x.x.x.x.x.x.x.', BK='....x.......x...', FF='x...x...x...x...', H16='xxxxxxxxxxxxxxxx', NO='................';
+const STY={
+crooner:{n:'Standards',bpm:[72,88],tri:1,p:['IM7 vi7 ii7 V7','ii7 V7 IM7 VI7'],kit:'brush',k:'x.....x.....',s:'...x.....x..',h:'x..x.xx..x.x',bass:['walk','upright'],comp:['jazz','piano'],lead:['sax',.5],rev:.35},
+bigband:{n:'Swing',bpm:[138,164],tri:1,p:[BL],kit:'ac',k:'x..x..x..x..',s:'...x.....x..',h:'x..x.xx..x.x',bass:['walk','upright'],comp:['jazz','piano'],lead:['brass',.7],sc:'m',rev:.25},
+doowop:{n:'Doo-wop',bpm:[64,78],tri:1,p:['I vi IV V'],kit:'ac',k:'x.....x.....',s:'...x.....x..',h:'xxxxxxxxxxxx',bass:['half','upright'],comp:['trip','piano'],lead:['voice',.4],rev:.45},
+rocknroll:{n:"Rock 'n' roll",ab:'Rock & roll',bpm:[150,174],sw:.1,p:[BL],kit:'ac',k:'x.......x.......',s:BK,h:E8,bass:['boogie','upright'],comp:['back','piano'],lead:['twang',.65],sc:'m',rev:.25},
+country:{n:'Country',bpm:[96,122],p:['I IV I V','I I IV IV V V I I'],kit:'brush',k:'x.......x.......',s:BK,h:E8,bass:['boom','upright'],comp:['back','guitar'],lead:['twang',.5],rev:.2},
+surf:{n:'Surf',bpm:[150,170],p:['i bVII bVI V'],kit:'ac',k:'x.....x.x.....x.',s:BK,h:E8,bass:['root8','electric'],comp:['strum','guitar'],lead:['twang',.85],rev:.6},
+beat:{n:'Beat groups',ab:'Beat',bpm:[126,148],p:['I IV V IV','I vi IV V','I V IV V'],kit:'ac',k:'x.....x.x.......',s:BK,h:E8,bass:['root8','electric'],comp:['strum','guitar'],lead:['twang',.5],rev:.25},
+soul:{n:'Soul',bpm:[108,126],p:['I IV I V','I iii IV V','vi IV I V'],kit:'ac',k:'x..x..x.x..x....',s:BK,h:'x.xxx.xxx.xxx.xx',bass:['motown','electric'],comp:['back','guitar'],c2:['pad','organ'],lead:['sax',.5],rev:.3},
+folk:{n:'Folk',bpm:[92,114],p:['I IV I V','vi IV I V','I V vi IV'],kit:'none',bass:['boom','upright'],comp:['arp','guitar'],lead:['harm',.4],rev:.25},
+psych:{n:'Psychedelic',ab:'Psych',bpm:[98,118],p:['I bVII IV I','i bVII bVI bVII'],kit:'ac',k:'x.....x...x.....',s:BK,h:E8,bass:['root8','electric'],comp:['pad','organ'],lead:['fuzz',.5],rev:.55},
+funk:{n:'Funk',bpm:[96,108],sw16:.08,p:['i7 i7 IV7 i7','i7 IV7'],kit:'ac',k:'x..x......x..x..',s:'....x.......x..x',h:H16,bass:['funk','electric'],comp:['chop','clav'],lead:['brass',.4],rev:.15},
+disco:{n:'Disco',bpm:[114,124],p:['i7 iv7 bVII7 bIIIM7','i bVI bVII i'],kit:'ac',k:FF,s:BK,h:'x.o.x.o.x.o.x.o.',bass:['octave','electric'],comp:['stab','epiano'],c2:['pad','strings'],lead:['strings',.4],rev:.3},
+softrock:{n:'Soft rock',bpm:[76,92],p:['IM7 iii7 IVM7 V','I V vi IV','IM7 IVM7'],kit:'ac',k:'x.......x.x.....',s:BK,h:E8,bass:['half','electric'],comp:['half','epiano'],lead:['twang',.4],rev:.35},
+rock:{n:'Album rock',ab:'Rock',bpm:[112,132],p:['I bVII IV I','i bVII bVI bVII','I IV I V'],kit:'ac',k:'x.....x.x.....x.',s:BK,h:E8,bass:['root8','electric'],comp:['power','fuzz'],lead:['fuzz',.5],rev:.25},
+synthpop:{n:'Synth-pop',bpm:[112,126],p:['i bVI bIII bVII','i bVII bVI bVII','I V vi IV'],kit:'mach',k:FF,s:BK,h:'x.xxx.xxx.xxx.xx',bass:['synth16','synthb'],comp:['arp16','pluck'],c2:['pad','saw'],lead:['synth',.5],rev:.35},
+electro:{n:'Electro',bpm:[104,116],p:['i7 i7 bVII i7','i7 iv7'],kit:'808',k:'x.....x...x..x..',s:NO,clap:1,h:'x.x.x.xxx.x.x.xx',bass:['funk','synthb'],comp:['stab','saw'],lead:['synth',.3],rev:.2},
+arena:{n:'Arena rock',ab:'Arena',bpm:[116,134],p:['I V vi IV','vi IV I V','I IV V IV'],kit:'big',k:'x.....x.x.......',s:BK,h:E8,bass:['root8','electric'],comp:['power','fuzz'],c2:['pad','saw'],lead:['fuzz',.6],rev:.4},
+ballad:{n:'Power ballads',ab:'Ballads',bpm:[64,76],p:['I V vi IV','I vi IV V'],kit:'big',k:'x.........x.....',s:'........x.......',h:E8,bass:['half','electric'],comp:['half','bell'],c2:['pad','strings'],lead:['sax',.5],rev:.55},
+newwave:{n:'New wave',bpm:[138,158],p:['I IV vi V','i bIII bVII iv'],kit:'mach',k:FF,s:BK,h:E8,bass:['root8','synthb'],comp:['strum','guitar'],lead:['synth',.5],rev:.3},
+grunge:{n:'Alternative',ab:'Alt rock',bpm:[100,122],p:['i bVI bIII bVII','I bIII IV bVI'],kit:'ac',k:'x..x..x...x.x...',s:BK,h:E8,bass:['root8','electric'],comp:['power','fuzz'],alt:['arp','guitar'],lead:['fuzz',.3],rev:.3},
+boombap:{n:'Hip-hop',bpm:[86,96],sw16:.15,p:['i7 iv7','i7 bVIM7','ii7 V7 i7 i7'],kit:'ac',k:'x.....x..x......',s:BK,h:E8,bass:['half','sub'],comp:['half','epiano'],lead:['bell',.25],rev:.15},
+house:{n:'House',bpm:[120,126],p:['i bVII bVI bVII','i7 iv7'],kit:'909',k:FF,s:NO,clap:1,h:'x.o.x.o.x.o.x.o.',bass:['octave','synthb'],comp:['house','piano'],lead:['synth',.2],pump:1,rev:.3},
+rnb:{n:'R&B',bpm:[84,100],sw16:.08,p:['IM7 vi7 ii7 V7','vi7 ii7 V7 IM7'],kit:'808',k:'x......x..x.....',s:NO,clap:1,h:H16,bass:['half','sub'],comp:['half','epiano'],c2:['pad','saw'],lead:['bell',.4],rev:.35},
+poppunk:{n:'Pop-punk',bpm:[160,182],p:['I V vi IV','I IV vi V','vi IV I V'],kit:'ac',k:'x.x...x.x.x...x.',s:BK,h:E8,bass:['root8','electric'],comp:['power','fuzz'],lead:['fuzz',.5],rev:.2},
+club:{n:'Club',bpm:[98,112],p:['i i bVI bVII','i i iv i'],kit:'808',k:'x..x..x...x.x...',s:NO,clap:1,h:E8,bass:['half','sub'],comp:['chop','saw'],lead:['synth',.4],rev:.2},
+edm:{n:'EDM',bpm:[126,130],p:['i bVI bIII bVII','bVI bVII i i'],min:1,kit:'909',k:FF,s:NO,clap:1,h:'..o...o...o...o.',bass:['octave','synthb'],comp:['pad','saw'],c2:['arp16','pluck'],lead:['synth',.6],pump:1,rev:.4},
+trap:{n:'Trap',bpm:[130,150],p:['i bVI','i i bVI v'],kit:'808',k:'x......x..x.....',s:'........x.......',h:E8,roll:1,bass:['sub808','sub'],comp:['half','bell'],lead:['bell',.3],rev:.35},
+indie:{n:'Indie',bpm:[100,122],p:['I V vi IV','vi I V IV','I iii vi IV'],kit:'ac',k:FF,s:NO,clap:1,h:'..x...x...x...x.',bass:['half','electric'],comp:['strum','guitar'],lead:['bell',.5],rev:.4},
+lofi:{n:'Lo-fi',bpm:[72,84],sw16:.14,p:['IM7 vi7 ii7 V7','ii7 V7 IM7 vi7','IVM7 iii7 ii7 IM7'],kit:'soft',k:'x.....x..x......',s:BK,h:E8,bass:['half','sub'],comp:['half','epiano'],lead:['bell',.2],rev:.3,lp:2400}
+};
+const KIT={ac:{kf:120,kl:.22,sd:.16,fill:1},brush:{kf:90,kl:.18,kv:.5,brush:1,hv:.6},big:{kf:110,kl:.3,sd:.34,srev:.7,fill:1},mach:{kf:140,kl:.2,sd:.22,srev:.45},
+'808':{kf:150,kl:.6,sd:.14},'909':{kf:170,kl:.28,sd:.15},soft:{kf:100,kl:.25,sd:.12,kv:.7,hv:.5}};
+const TB={
+piano:{w:'triangle',r2:2,m2:.25,a:.004,d:.9,s:0,r:.25,fc:3200},
+epiano:{w:'sine',r2:2,m2:.2,a:.005,d:1.4,s:.1,r:.3,fc:2600},
+bell:{w:'sine',r2:3.01,m2:.3,a:.003,d:1.1,s:0,r:.5,fc:6000},
+organ:{w:'square',r2:2,m2:.4,a:.02,d:.1,s:.9,r:.08,fc:1500},
+guitar:{w:'sawtooth',a:.003,d:.5,s:0,r:.15,fc:1100,fe:3,fd:.08},
+twang:{w:'sawtooth',a:.003,d:.45,s:.15,r:.15,fc:1900,fe:2.5,fd:.06,q:3,vib:1},
+fuzz:{w:'sawtooth',det:8,a:.006,d:.3,s:.8,r:.1,fc:2600,drive:1,vib:1},
+clav:{w:'square',a:.002,d:.18,s:0,r:.05,fc:2400,fe:2,fd:.05,q:4},
+saw:{w:'sawtooth',det:12,a:.04,d:.3,s:.8,r:.25,fc:2200},
+strings:{w:'sawtooth',det:14,a:.18,d:.3,s:.85,r:.35,fc:2600},
+pluck:{w:'sawtooth',a:.002,d:.16,s:0,r:.08,fc:900,fe:5,fd:.1,q:2},
+sax:{w:'sawtooth',a:.035,d:.2,s:.8,r:.12,fc:1300,q:2.5,vib:1},
+brass:{w:'sawtooth',det:6,a:.02,d:.15,s:.7,r:.08,fc:1800,fe:1.5,fd:.1},
+voice:{w:'triangle',a:.06,d:.2,s:.9,r:.2,fc:1400,vib:1},
+harm:{w:'square',a:.03,d:.1,s:.8,r:.1,fc:1800,q:3,vib:1},
+synth:{w:'square',det:7,a:.01,d:.2,s:.7,r:.12,fc:3200},
+upright:{w:'triangle',a:.006,d:.35,s:0,r:.1,fc:700},
+electric:{w:'sawtooth',a:.004,d:.3,s:.5,r:.08,fc:500,fe:2,fd:.08},
+synthb:{w:'sawtooth',a:.003,d:.15,s:.5,r:.06,fc:450,fe:4,fd:.1,q:4},
+sub:{w:'sine',a:.005,d:.5,s:.7,r:.15,fc:400}
+};
+const pat=(str,map)=>(s)=>str[s]==='x'?map(s):null;
+const BASS={
+half:(s,n)=>s===0||s===n/2?[0,n/2-1]:null,
+boom:(s,n)=>s===0?[0,n/4]:s===n/2?[-5,n/4]:null,
+walk:(s,n,ch,bar)=>s%(n/4)?null:[[[0,ch.q[1],7,9],[12,10,7,ch.q[1]]][bar%2][s/(n/4)],n/4*.9],
+boogie:(s,n,ch)=>n!==16||s%2?null:[[0,0,ch.q[1],ch.q[1],7,7,9,7][s/2],1.6],
+root8:(s,n,ch,bar,rng)=>n!==16||s%2?null:[s===14&&rng()<.4?7:0,1.7],
+octave:(s,n)=>n!==16||s%2?null:[(s/2)%2?12:0,1.4],
+motown:(s)=>({0:[0,2.5],3:[0,2],6:[7,1.5],8:[12,1.8],10:[7,1.5],14:[5,1.5]})[s]||null,
+funk:(s)=>({0:[0,2],3:[0,1],6:[12,.8],7:[10,.8],10:[0,1.5],13:[7,.8],14:[10,1.2]})[s]||null,
+synth16:(s,n)=>n!==16?null:[s%4===2?12:0,.8],
+sub808:(s)=>({0:[0,6.5],7:[0,2.6],10:[0,5]})[s]||null
+};
+const COMP={
+pad:(s,n)=>s===0?{len:n,v:.5}:null,
+half:(s,n)=>s===0||s===n/2?{len:n/2,v:.7}:null,
+back:(s,n)=>s===n/4||s===3*n/4?{len:n/8,v:.8}:null,
+stab:(s)=>s%4===2?{len:1.2,v:.7}:null,
+strum:(s)=>s%2===0?{len:1.8,v:s%4?.45:.75,st:1}:null,
+arp:(s)=>s%2===0?{len:3,v:.75,i:s/2}:null,
+arp16:(s)=>({len:1,v:.55,i:s}),
+trip:(s)=>({len:1,v:s%3?.4:.6}),
+chop:(s)=>'..x..x.x..x.x..x'[s]==='x'?{len:.7,v:.7}:null,
+power:(s)=>s%2===0?{len:1.9,v:.7,pw:1}:null,
+house:(s)=>'x..x..x...x..x..'[s]==='x'?{len:1.5,v:.75}:null,
+jazz:(s,n,bar)=>(bar%2?s===5:(s===0||s===8))?{len:2,v:.55}:null
+};
+const DEG={I:0,II:2,III:4,IV:5,V:7,VI:9,VII:11};
+function parseProg(str){
+  const out=str.split(' ').map(tok=>{
+    const m=/^(b?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(M7|7)?$/.exec(tok);
+    const up=m[2].toUpperCase(), minor=m[2]!==up;
+    const q=minor?[0,3,7]:[0,4,7]; if(m[3]==='7') q.push(10); if(m[3]==='M7') q.push(11);
+    return {r:(DEG[up]-(m[1]?1:0)+12)%12,q};
+  });
+  while(out.length<4) out.push(...out.slice());
+  return out;
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+const KEYS=['C','D♭','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+
+/* ================= audio engine ================= */
+let AC=null,NB,master,comp,analyser,duck,eraHP,eraLP,musicBus,revIn,staticGain,fileGain,fuzzCurve;
+let song=null, schedTimer=null, endTimer=null, epoch=0;
+function initAudio(){
+  if(AC) return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate); const d=NB.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  master=AC.createGain(); comp=AC.createDynamicsCompressor(); analyser=AC.createAnalyser(); analyser.fftSize=64; analyser.smoothingTimeConstant=.75;
+  master.connect(comp); comp.connect(AC.destination); comp.connect(analyser);
+  duck=AC.createGain(); eraHP=AC.createBiquadFilter(); eraHP.type='highpass'; eraLP=AC.createBiquadFilter(); eraLP.type='lowpass';
+  musicBus=AC.createGain(); musicBus.gain.value=.9; musicBus.connect(eraHP); eraHP.connect(eraLP); eraLP.connect(duck); duck.connect(master);
+  const ir=AC.createBuffer(2,AC.sampleRate*2.2,AC.sampleRate);
+  for(let c=0;c<2;c++){const x=ir.getChannelData(c); for(let i=0;i<x.length;i++) x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,2.6);}
+  revIn=AC.createConvolver(); revIn.buffer=ir; const rg=AC.createGain(); rg.gain.value=.5; revIn.connect(rg); rg.connect(musicBus);
+  const ns=AC.createBufferSource(); ns.buffer=NB; ns.loop=true; const nf=AC.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2600; nf.Q.value=.4;
+  staticGain=AC.createGain(); staticGain.gain.value=0; ns.connect(nf); nf.connect(staticGain); staticGain.connect(master); ns.start();
+  fileGain=AC.createGain(); fileGain.connect(eraHP);
+  fuzzCurve=new Float32Array(1024); for(let i=0;i<1024;i++){const x=i/512-1; fuzzCurve[i]=Math.tanh(x*5);}
+  setVol(); applyEra();
+}
+function eraTone(y){return y<1968?{hp:280,lp:2900,st:.014}:y<1978?{hp:60,lp:7500,st:.003}:y<1989?{hp:40,lp:11000,st:0}:{hp:25,lp:19000,st:0};}
+function applyEra(){ if(!AC) return; const e=eraTone(state.year), t=AC.currentTime; eraHP.frequency.setTargetAtTime(e.hp,t,.05); eraLP.frequency.setTargetAtTime(e.lp,t,.05); staticGain.gain.setTargetAtTime(state.on?e.st:0,t,.2); }
+function setVol(){ if(AC) master.gain.setTargetAtTime(state.vol*state.vol*1.1,AC.currentTime,.03); try{ if(yt&&ytReady) yt.setVolume(Math.round(state.vol*100)); }catch(e){} }
+function staticBurst(){ if(!AC) return; const t=AC.currentTime, base=eraTone(state.year).st, peak=state.year<1989?.16:.03; staticGain.gain.cancelScheduledValues(t); staticGain.gain.setValueAtTime(peak,t); staticGain.gain.setTargetAtTime(base,t+.28,.08); }
+
+function voice(sg,dest,T,f,t,dur,vel){
+  const o=AC.createOscillator(), g=AC.createGain(), fl=AC.createBiquadFilter();
+  o.type=T.w; o.frequency.value=f; if(T.det) o.detune.value=-T.det;
+  fl.type='lowpass'; fl.Q.value=T.q||.7;
+  if(T.fe){ fl.frequency.setValueAtTime(Math.min(16000,T.fc*(1+T.fe)),t); fl.frequency.exponentialRampToValueAtTime(T.fc,t+T.fd); } else fl.frequency.value=T.fc;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vel,t+T.a); g.gain.setTargetAtTime(vel*T.s,t+T.a,T.d/3); g.gain.setTargetAtTime(0,t+Math.max(dur,T.a+.01),T.r/3);
+  const end=t+dur+T.r*1.6+.05;
+  o.connect(fl); o.start(t); o.stop(end);
+  if(T.det||T.r2){ const o2=AC.createOscillator(), g2=AC.createGain(); o2.type=T.w; o2.frequency.value=f*(T.r2||1); if(T.det) o2.detune.value=T.det; g2.gain.value=T.m2||1; o2.connect(g2); g2.connect(fl); o2.start(t); o2.stop(end); }
+  if(T.vib&&dur>.25){ const l=AC.createOscillator(), lg=AC.createGain(); l.frequency.value=5.6; lg.gain.setValueAtTime(0,t); lg.gain.linearRampToValueAtTime(f*.007,t+.3); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(end); }
+  fl.connect(g); g.connect(T.drive?sg.fuzzIn:dest);
+}
+function nz(t,dur){const s=AC.createBufferSource(); s.buffer=NB; s.start(t,Math.random()*1.5,dur+.05); return s;}
+function kick(sg,t,k){const o=AC.createOscillator(),g=AC.createGain(); o.frequency.setValueAtTime(k.kf,t); o.frequency.exponentialRampToValueAtTime(42,t+.09); g.gain.setValueAtTime((k.kv||1)*.95,t); g.gain.exponentialRampToValueAtTime(.001,t+k.kl); o.connect(g); g.connect(sg.gDrum); o.start(t); o.stop(t+k.kl+.02);}
+function snare(sg,t,k,v){
+  const s=nz(t,k.sd||.15), f=AC.createBiquadFilter(), g=AC.createGain();
+  if(k.brush){ f.type='bandpass'; f.frequency.value=2600; f.Q.value=.6; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.22*v,t+.02); g.gain.exponentialRampToValueAtTime(.001,t+.16); }
+  else { f.type='highpass'; f.frequency.value=1400; g.gain.setValueAtTime(.55*v,t); g.gain.exponentialRampToValueAtTime(.001,t+(k.sd||.15));
+    const o=AC.createOscillator(),og=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(210,t); o.frequency.exponentialRampToValueAtTime(150,t+.08); og.gain.setValueAtTime(.35*v,t); og.gain.exponentialRampToValueAtTime(.001,t+.1); o.connect(og); og.connect(sg.gSn); o.start(t); o.stop(t+.12); }
+  s.connect(f); f.connect(g); g.connect(sg.gSn);
+}
+function clap(sg,t){ for(let i=0;i<3;i++){const tt=t+i*.012, s=nz(tt,.12), f=AC.createBiquadFilter(), g=AC.createGain(); f.type='bandpass'; f.frequency.value=1300; f.Q.value=.9; g.gain.setValueAtTime(i===2?.5:.3,tt); g.gain.exponentialRampToValueAtTime(.001,tt+(i===2?.13:.02)); s.connect(f); f.connect(g); g.connect(sg.gSn);} }
+function hat(sg,t,open,v){const len=open?.22:.04, s=nz(t,len), f=AC.createBiquadFilter(), g=AC.createGain(); f.type='highpass'; f.frequency.value=7500; g.gain.setValueAtTime(.2*v,t); g.gain.exponentialRampToValueAtTime(.001,t+len); s.connect(f); f.connect(g); g.connect(sg.gDrum);}
+
+function motif(rng,L,n,dens){
+  const out=[]; let deg=2+(rng()*4|0);
+  for(let b=0;b<L;b++){ const bar=[]; let s=rng()<.35?n/4:0; const rest=b%2?n*3/4:n;
+    while(s<rest){ const u=n===12?(rng()<.5?3:rng()<.5?2:1):(rng()<.45?4:rng()<.7?2:rng()<.5?3:6);
+      if(rng()<dens+.25){ deg=clamp(deg+[-2,-1,-1,0,1,1,2][rng()*7|0],0,7); bar.push([s,Math.min(u,rest-s)*.92,deg]); }
+      s+=u; }
+    out.push(bar); }
+  return out;
+}
+function makeSong(){
+  const stn=ST[state.station], st=STY[stn.k], rng=mulberry32((Math.random()*2**31)|0);
+  const pstr=st.p[rng()*st.p.length|0], prog=parseProg(pstr), minor=st.sc==='m'||st.min||/^i(?!i)/.test(pstr);
+  const bpm=Math.round(st.bpm[0]+rng()*(st.bpm[1]-st.bpm[0])), n=st.tri?12:16, barDur=240/bpm, L=prog.length>4?prog.length:4;
+  const key=rng()*12|0, bars=Math.max(L,Math.round(cfg.len/barDur/L)*L);
+  const out=AC.createGain(), lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=st.lp||20000; out.connect(lp); lp.connect(musicBus);
+  const mk=(to,v)=>{const g=AC.createGain(); g.gain.value=v; g.connect(to); return g;};
+  const pump=mk(out,1), send=(src,amt)=>{const g=AC.createGain(); g.gain.value=amt; src.connect(g); g.connect(revIn);};
+  const sg={st,stn,rng,prog,n,L,bars,bpm,key,minor,sd:barDur/n,barDur,out,pump,
+    gBass:mk(st.pump?pump:out,.9), gComp:mk(st.pump?pump:out,.5), gLead:mk(out,.85), gDrum:mk(out,.9), gSn:mk(out,.9),
+    mA:motif(rng,L,n,st.lead[1]), mB:motif(rng,L,n,st.lead[1]), bar:0, step:0, t0:AC.currentTime+.12};
+  const fz=AC.createWaveShaper(); fz.curve=fuzzCurve; const fzl=AC.createBiquadFilter(); fzl.type='lowpass'; fzl.frequency.value=3200; const fzo=mk(out,.3);
+  sg.fuzzIn=AC.createGain(); sg.fuzzIn.gain.value=1.4; sg.fuzzIn.connect(fz); fz.connect(fzl); fzl.connect(fzo); send(fzo,st.rev*.6);
+  send(sg.gLead,st.rev); send(sg.gComp,st.rev*.5); send(sg.gSn,(KIT[st.kit]||{}).srev||st.rev*.35);
+  sg.pent=minor?[0,3,5,7,10]:[0,2,4,7,9];
+  sg.leadBase=55+((key-7+12)%12);
+  return sg;
+}
+function chordNotes(sg,ch){const m=48+((sg.key+ch.r)%12); return ch.q.map(i=>m+i);}
+function playComp(sg,def,s,bar,ch,t,lvl){
+  const c=COMP[def[0]](s,sg.n,bar); if(!c) return;
+  const T=TB[def[1]], notes=chordNotes(sg,ch), dur=c.len*sg.sd, v=c.v*lvl*.2;
+  if(c.i!==undefined){ const seq=[...notes,notes[0]+12]; voice(sg,sg.gComp,T,mtof(seq[c.i%seq.length]),t,dur,v*1.5); return; }
+  const ns=c.pw?[notes[0]-12,notes[0]-5,notes[0]]:notes;
+  ns.forEach((m,i)=>voice(sg,sg.gComp,T,mtof(m),t+(c.st?i*.009:0),dur,v));
+}
+function tick(sg,bar,s,t){
+  const st=sg.st,n=sg.n,sd=sg.sd,ch=sg.prog[bar%sg.prog.length],ph=Math.floor(bar/sg.L),kit=KIT[st.kit];
+  if(kit){
+    const fill=kit.fill&&bar%sg.L===sg.L-1&&ph%2===1&&s>=n*3/4;
+    if(st.k[s]==='x'){ kick(sg,t,kit); if(st.pump){ sg.pump.gain.setValueAtTime(.25,t); sg.pump.gain.linearRampToValueAtTime(1,t+sd*n/8); } }
+    if(fill?(n===12||s%2===0):st.s[s]==='x') snare(sg,t,kit,fill?.55+.12*(s%4):.9);
+    if(st.clap&&(s===n/4||s===3*n/4)) clap(sg,t);
+    const h=st.h[s]; if(h&&h!=='.'){ hat(sg,t,h==='o',(s%4===0?1:.6)*(kit.hv||1)); if(st.roll&&sg.rng()<.16){ hat(sg,t+sd/3,0,.5); hat(sg,t+2*sd/3,0,.5); } }
+  }
+  const bn=BASS[st.bass[0]](s,n,ch,bar,sg.rng);
+  if(bn) voice(sg,sg.gBass,TB[st.bass[1]],mtof(33+((sg.key+ch.r+3)%12)+bn[0]),t,bn[1]*sd,.5);
+  playComp(sg,st.alt&&ph%2===0?st.alt:st.comp,s,bar,ch,t,1);
+  if(st.c2) playComp(sg,st.c2,s,bar,ch,t,.55);
+  if(ph>0||sg.bars<sg.L*3){ const m=(ph%4===3?sg.mB:sg.mA)[bar%sg.L]; for(const nt of m) if(nt[0]===s) voice(sg,sg.gLead,TB[st.lead[0]],mtof(sg.leadBase+sg.pent[nt[2]%5]+12*(nt[2]/5|0)),t,nt[1]*sd,.26); }
+}
+function finale(sg,t){
+  const ch=sg.prog[0], kit=KIT[sg.st.kit];
+  if(kit){ kick(sg,t,kit); hat(sg,t,1,1); }
+  voice(sg,sg.gBass,TB[sg.st.bass[1]],mtof(33+((sg.key+ch.r+3)%12)),t,sg.barDur*.7,.5);
+  const T=TB[sg.st.comp[1]]; chordNotes(sg,ch).forEach(m=>voice(sg,sg.gComp,T,mtof(m),t,sg.barDur*.7,.16));
+}
+function sched(){
+  const sg=song; if(!sg) return;
+  while(song===sg){
+    const t=sg.t0+(sg.bar*sg.n+sg.step)*sg.sd;
+    if(t>AC.currentTime+1.3) break;
+    if(sg.bar>=sg.bars){ finale(sg,t); const my=epoch; song=null; endTimer=setTimeout(()=>{ if(my===epoch) afterSong(); },(t+sg.barDur*.85-AC.currentTime)*1000); setTimeout(()=>sg.out.disconnect(),(t+4-AC.currentTime)*1000); return; }
+    const st=sg.st, s=sg.step;
+    const off=(sg.n===16&&st.sw&&s%4===2)?st.sw*sg.sd*2:(st.sw16&&s%2===1?st.sw16*sg.sd*2:0);
+    tick(sg,sg.bar,s,t+off);
+    if(++sg.step>=sg.n){ sg.step=0; sg.bar++; }
+  }
+}
+function killSong(){
+  epoch++; clearTimeout(endTimer);
+  if(song){ const sg=song; song=null; const t=AC.currentTime; sg.out.gain.cancelScheduledValues(t); sg.out.gain.setTargetAtTime(0,t,.03); setTimeout(()=>sg.out.disconnect(),600); }
+  if(audioEl&&!audioEl.paused) audioEl.pause();
+  try{ if(yt&&ytReady) yt.pauseVideo(); }catch(e){}
+  stopSpeech();
+}
+function startSong(){
+  if(!AC||!state.on) return;
+  duck.gain.setTargetAtTime(1,AC.currentTime,.05);
+  song=makeSong(); sched();
+  setLamp('live');
+  $('#np-title').textContent=`${song.stn.n} on ${cfg.call} ${song.stn.fs}`;
+  $('#np-sub').textContent=`An original ${song.stn.n.toLowerCase()} instrumental in ${KEYS[song.key]}${song.minor?' minor':' major'}, ${song.bpm} beats a minute, made up just now.`;
+}
+
+/* ---- your own files ---- */
+let files=[], fileIdx=0, audioEl=null, mediaNode=null;
+function playFile(){
+  if(!files.length) return startSong();
+  if(!audioEl){ audioEl=new Audio(); audioEl.addEventListener('ended',()=>{ if(state.on&&state.source==='files') afterSong(); });
+    audioEl.addEventListener('error',()=>{ if(state.on&&state.source==='files'){ $('#np-sub').textContent='That file would not play, so I skipped it.'; fileIdx++; setTimeout(playFile,300); } });
+    try{ mediaNode=AC.createMediaElementSource(audioEl); mediaNode.connect(fileGain); }catch(e){} }
+  const f=files[fileIdx%files.length]; fileIdx++;
+  if(audioEl.dataset.url) URL.revokeObjectURL(audioEl.dataset.url);
+  const url=URL.createObjectURL(f); audioEl.dataset.url=url; audioEl.src=url; audioEl.play().catch(()=>{});
+  setLamp('live');
+  $('#np-title').textContent=f.name.replace(/\.[^.]+$/,'');
+  $('#np-sub').textContent=`From your ${SRCNAME[eraOf(state.year)]}, through a ${state.year} speaker.`;
+}
+const SRCNAME={A:'own collection',B:'8-track',C:'cassette',D:'CD',E:'AUX cable',F:'USB stick'};
+function playNext(){ playYT(); }
+
+/* ================= the record library (official uploads on YouTube) ================= */
+const SONGS=[
+{y:1954,t:"Mr. Sandman",a:"The Chordettes",id:"xatZLVL99BM"},
+{y:1955,t:"(We're Gonna) Rock Around the Clock",a:"Bill Haley & His Comets",id:"hzYBEJgKjv0"},
+{y:1956,t:"Hound Dog",a:"Elvis Presley",id:"-eHJ12Vhpyc"},
+{y:1956,t:"Heartbreak Hotel",a:"Elvis Presley",id:"WT7gcUEX_Dc"},
+{y:1956,t:"I Walk the Line",a:"Johnny Cash",id:"1JU_simUTVI"},
+{y:1956,t:"Tutti Frutti",a:"Little Richard",id:"ivhauEr3KxU"},
+{y:1956,t:"Blueberry Hill",a:"Fats Domino",id:"0f2ZBrfd5cI"},
+{y:1957,t:"Jailhouse Rock",a:"Elvis Presley",id:"PpsUOOfb-vE"},
+{y:1957,t:"Great Balls of Fire",a:"Jerry Lee Lewis",id:"0VJ1NuAbEBI"},
+{y:1957,t:"You Send Me",a:"Sam Cooke",id:"_y3VnMm53pc"},
+{y:1959,t:"Mack the Knife",a:"Bobby Darin",id:"ygVgxGSQIsw"},
+{y:1959,t:"What'd I Say",a:"Ray Charles",id:"0FcjvFGvT0Q"},
+{y:1961,t:"Stand by Me",a:"Ben E. King",id:"z5i9vT8wGY8"},
+{y:1963,t:"Be My Baby",a:"The Ronettes",id:"jSPpbOGnFgk"},
+{y:1964,t:"Baby Love",a:"The Supremes",id:"ANfifJI5bLs"},
+{y:1964,t:"I Want to Hold Your Hand",a:"The Beatles",id:"v1HDt1tknTc"},
+{y:1965,t:"(I Can't Get No) Satisfaction",a:"The Rolling Stones",id:"nrIPxlFzDi0"},
+{y:1965,t:"My Girl",a:"The Temptations",id:"y3KJ7d2qBoA"},
+{y:1966,t:"Good Vibrations",a:"The Beach Boys",id:"apBWI6xrbLY"},
+{y:1967,t:"Respect",a:"Aretha Franklin",id:"A134hShx_gw"},
+{y:1968,t:"Hey Jude",a:"The Beatles",id:"A_MjCqQoLLA"},
+{y:1968,t:"(Sittin' On) The Dock of the Bay",a:"Otis Redding",id:"rTVjnBo96Ug"},
+{y:1969,t:"Proud Mary",a:"Creedence Clearwater Revival",id:"lfkFDUTJI0A"},
+{y:1970,t:"Bridge over Troubled Water",a:"Simon & Garfunkel",id:"4G-YQA_bsOU"},
+{y:1970,t:"ABC",a:"The Jackson 5",id:"6UZWnyTfcZs"},
+{y:1971,t:"It's Too Late",a:"Carole King",id:"aFnbDPXNDmw"},
+{y:1972,t:"Let's Stay Together",a:"Al Green",id:"uSu6tcbMOu0"},
+{y:1972,t:"Lean on Me",a:"Bill Withers",id:"gOZgo8gMIoM"},
+{y:1972,t:"American Pie",a:"Don McLean",id:"PRpiBpDy7MQ"},
+{y:1972,t:"I'll Take You There",a:"The Staple Singers",id:"IhHBr7nMMio"},
+{y:1973,t:"Superstition",a:"Stevie Wonder",id:"ftdZ363R9kQ"},
+{y:1973,t:"Killing Me Softly with His Song",a:"Roberta Flack",id:"mrudT410TAI"},
+{y:1974,t:"Bennie and the Jets",a:"Elton John",id:"wo1OwRTRKRk"},
+{y:1976,t:"Bohemian Rhapsody",a:"Queen",id:"fJ9rUzIMcZQ"},
+{y:1976,t:"Dancing Queen",a:"ABBA",id:"xFrGuyw1V8s"},
+{y:1977,t:"Hotel California",a:"Eagles",id:"dLl4PZtxia8"},
+{y:1977,t:"Stayin' Alive",a:"Bee Gees",id:"fNFzfwLM72c"},
+{y:1978,t:"Le Freak",a:"Chic",id:"aXgSHL7efKg"},
+{y:1979,t:"I Will Survive",a:"Gloria Gaynor",id:"6dYWe1c3OyU"},
+{y:1980,t:"Another One Bites the Dust",a:"Queen",id:"rY0WxgSXdEE"},
+{y:1982,t:"Eye of the Tiger",a:"Survivor",id:"btPJPFnesV4"},
+{y:1983,t:"Billie Jean",a:"Michael Jackson",id:"Zi_XLOBDo_Y"},
+{y:1983,t:"Every Breath You Take",a:"The Police",id:"OMOGaugKpzs"},
+{y:1984,t:"When Doves Cry",a:"Prince and the Revolution",id:"UG3VcCAlUgE"},
+{y:1984,t:"Jump",a:"Van Halen",id:"SwYN7mTi6HM"},
+{y:1985,t:"Take On Me",a:"a-ha",id:"djV11Xbc914"},
+{y:1985,t:"Careless Whisper",a:"George Michael",id:"izGwDsrQ1eQ"},
+{y:1986,t:"Livin' on a Prayer",a:"Bon Jovi",id:"lDK9QqIzhwk"},
+{y:1987,t:"I Wanna Dance with Somebody",a:"Whitney Houston",id:"eH3giaIzONA"},
+{y:1988,t:"Sweet Child o' Mine",a:"Guns N' Roses",id:"1w7OgIMMRc4"},
+{y:1989,t:"Like a Prayer",a:"Madonna",id:"79fzeNUqQbQ"},
+{y:1990,t:"Vogue",a:"Madonna",id:"GuJQSAiODqI"},
+{y:1990,t:"U Can't Touch This",a:"MC Hammer",id:"otCpCn0l4Wo"},
+{y:1991,t:"Smells Like Teen Spirit",a:"Nirvana",id:"hTWKbfoikeg"},
+{y:1992,t:"I Will Always Love You",a:"Whitney Houston",id:"OTJtq2DGGk8"},
+{y:1992,t:"End of the Road",a:"Boyz II Men",id:"zDKO6XYXioc"},
+{y:1993,t:"Dreamlover",a:"Mariah Carey",id:"CqBtS6BIP1E"},
+{y:1994,t:"The Sign",a:"Ace of Base",id:"iqu132vTl5Y"},
+{y:1995,t:"Waterfalls",a:"TLC",id:"8WEtxJ4-sh4"},
+{y:1995,t:"Gangsta's Paradise",a:"Coolio",id:"SQCSxqScSVQ"},
+{y:1997,t:"Wannabe",a:"Spice Girls",id:"gJLIiF15wjQ"},
+{y:1999,t:"...Baby One More Time",a:"Britney Spears",id:"C-u5WLJ9Yk4"},
+{y:1999,t:"Livin' la Vida Loca",a:"Ricky Martin",id:"p47fEXGabaY"},
+{y:2000,t:"Say My Name",a:"Destiny's Child",id:"sQgd6MccwZc"},
+{y:2000,t:"Bye Bye Bye",a:"*NSYNC",id:"Eo-KmOd3i7s"},
+{y:2002,t:"Complicated",a:"Avril Lavigne",id:"5NPBIwQyPWE"},
+{y:2003,t:"Hey Ya!",a:"Outkast",id:"PWgvGjAhvIw"},
+{y:2003,t:"Crazy in Love",a:"Beyoncé",id:"KmJI1JqF-dU"},
+{y:2004,t:"Yeah!",a:"Usher featuring Lil Jon and Ludacris",id:"GxBSyx85Kp8"},
+{y:2005,t:"We Belong Together",a:"Mariah Carey",id:"0habxsuXW4g"},
+{y:2007,t:"Umbrella",a:"Rihanna",id:"CvBfHwUxHIk"},
+{y:2008,t:"Viva la Vida",a:"Coldplay",id:"dvgZkm1xWPE"},
+{y:2008,t:"Single Ladies (Put a Ring on It)",a:"Beyoncé",id:"WJ75jGcGgPU"},
+{y:2009,t:"I Gotta Feeling",a:"The Black Eyed Peas",id:"uSD4vsh1zDA"},
+{y:2010,t:"Firework",a:"Katy Perry",id:"QGJuMBdaqIw"},
+{y:2011,t:"Rolling in the Deep",a:"Adele",id:"rYEDA3JcQqw"},
+{y:2012,t:"Somebody That I Used to Know",a:"Gotye",id:"8UVNT4wvIGY"},
+{y:2012,t:"Call Me Maybe",a:"Carly Rae Jepsen",id:"KsXvSpMdlFo"},
+{y:2013,t:"Get Lucky",a:"Daft Punk",id:"5NV6Rdv1a3I"},
+{y:2014,t:"Happy",a:"Pharrell Williams",id:"ZbZSe6N_BXs"},
+{y:2014,t:"Shake It Off",a:"Taylor Swift",id:"k4iLtp2y1ts"},
+{y:2015,t:"Uptown Funk",a:"Mark Ronson featuring Bruno Mars",id:"OPf0YbXqDm0"},
+{y:2016,t:"Can't Stop the Feeling!",a:"Justin Timberlake",id:"ru0K8uYEZWw"},
+{y:2017,t:"Shape of You",a:"Ed Sheeran",id:"JGwWNGJdvx8"},
+{y:2019,t:"Old Town Road",a:"Lil Nas X",id:"r7qovpFAGrQ"},
+{y:2019,t:"bad guy",a:"Billie Eilish",id:"DyDfgMOUjCI"},
+{y:2020,t:"Blinding Lights",a:"The Weeknd",id:"4NRXx6U8ABQ"},
+{y:2020,t:"Don't Start Now",a:"Dua Lipa",id:"oygrmJFKYZY"},
+{y:2020,t:"Watermelon Sugar",a:"Harry Styles",id:"E07s5ZYygMg"},
+{y:2021,t:"Levitating",a:"Dua Lipa",id:"TUVcZfQe-Kw"},
+{y:2022,t:"As It Was",a:"Harry Styles",id:"H5v3kku4y6Q"},
+{y:2022,t:"Heat Waves",a:"Glass Animals",id:"mRD0-GxqHVo"},
+{y:2023,t:"Flowers",a:"Miley Cyrus",id:"G7KNmW9a75Y"},
+{y:2023,t:"Anti-Hero",a:"Taylor Swift",id:"b1kbLwvqugk"},
+{y:2024,t:"Espresso",a:"Sabrina Carpenter",id:"51zjlMhdSTE"},
+{y:2024,t:"A Bar Song (Tipsy)",a:"Shaboozey",id:"nZjTtuNR3Og"},
+{y:2025,t:"Die with a Smile",a:"Lady Gaga and Bruno Mars",id:"kPa7bsKwL-c"},
+{y:2025,t:"Ordinary",a:"Alex Warren",id:"u2ah9tWTkmk"}
+];
+const WEB=/^https?:$/.test(location.protocol);
+(function mountPlayer(){
+  const box=$('#yt').parentNode;
+  if(!WEB){ box.innerHTML='<div class="ytmsg"><b>This page needs a web address</b><span>YouTube refuses to play inside a page opened straight from a file on your computer (its error 153). Put this file on any web host, then open that address and the records will play.</span></div>'; return; }
+  const f=document.createElement('iframe'); f.id='yt'; f.title='YouTube player'; f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen'; f.referrerPolicy='strict-origin-when-cross-origin';
+  f.src='https://www.youtube.com/embed/?enablejsapi=1&playsinline=1&origin='+encodeURIComponent(location.origin);
+  $('#yt').replaceWith(f);
+})();
+let yt=null, ytReady=false, ytCur=null, ytPrev=null, ytQueue=[], ytQueueYear=0, ytPending=false;
+function pickSong(){
+  const y=state.year;
+  if(!ytQueue.length||ytQueueYear!==y){
+    const sorted=[...SONGS].sort((a,b)=>Math.abs(a.y-y)-Math.abs(b.y-y));
+    let pool=sorted.filter(s=>Math.abs(s.y-y)<=2); if(pool.length<3) pool=sorted.slice(0,3);
+    pool=pool.map(s=>[Math.random(),s]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    if(pool.length>1&&pool[0]===ytCur) pool.push(pool.shift());
+    ytQueue=pool; ytQueueYear=y;
+  }
+  return ytQueue.shift();
+}
+function playYT(){
+  if(!state.on) return;
+  if(!ytReady){ ytPending=true; $('#np-title').textContent='Warming up…';
+    $('#np-sub').textContent=WEB?'':'YouTube will not play from a file on your computer. See the note in the player.'; return; }
+  ytPending=false; const s=pickSong(); ytCur=s;
+  try{ yt.setVolume(Math.round(state.vol*100)); yt.loadVideoById(s.id); }catch(e){}
+  setLamp('live');
+  $('#np-title').textContent=`${s.t} · ${s.a}`;
+  $('#np-sub').textContent=`A hit from ${s.y}, on ${cfg.call} ${ST[state.station].fs}.`;
+}
+window.onYouTubeIframeAPIReady=function(){
+  if(!WEB) return;
+  yt=new YT.Player('yt',{events:{
+    onReady:()=>{ ytReady=true; if(state.on&&ytPending) playYT(); },
+    onStateChange:e=>{ if(e.data===YT.PlayerState.ENDED&&state.on&&lampState!=='dj'){ ytPrev=ytCur; afterSong(); } },
+    onError:()=>{ if(!state.on) return; $('#np-sub').textContent='That record would not play here, so the station moved on.'; const my=epoch; setTimeout(()=>{ if(state.on&&my===epoch) playYT(); },1500); }
+  }});
+};
+
+/* ================= the DJ ================= */
+let sampleFn=null, tts=null, played=0, djIdx=0, patter={}, patterBusy='';
+const patterKey=()=>[state.year,cfg.call,cfg.dj,cfg.town,cfg.vibe,cfg.focus].join('|');
+function builtinLine(){
+  const y=state.year, f=FACTS[y]||[], stn=ST[state.station], sl=SLANG[Math.floor(y/10)]||SLANG[202];
+  const fact=f.length?f[djIdx%f.length]:`It's ${y}.`;
+  const back=ytPrev?`That was ${ytPrev.a} with ${ytPrev.t}. `:'';
+  return `${back}${sl[djIdx%sl.length]} You're riding with ${cfg.dj} on ${cfg.call}, ${stn.fs} on your ${stn.am?'AM':'FM'} dial${cfg.town?', coming to you from '+cfg.town:''}. ${fact} More hits coming right up.`;
+}
+function nextLine(){
+  const p=patter[patterKey()]; let line, src;
+  if(p&&p.length){ line=p[djIdx%p.length]; src=`Written for ${state.year} by Claude. It can get a detail wrong.`; }
+  else { line=builtinLine(); src='From the built-in almanac.'; }
+  djIdx++; return {line,src};
+}
+async function loadPatter(){
+  const key=patterKey(); if(!sampleFn||patter[key]||patterBusy===key) return;
+  patterBusy=key; const y=state.year;
+  const prompt=`You write on-air patter for a car-radio DJ. It is the year ${y}, and the DJ speaks in the present tense as if it is ${y} right now.
+Station call letters: ${cfg.call}. DJ name: ${cfg.dj}. The DJ sounds like ${cfg.vibe}.${cfg.town?` The listeners are in ${cfg.town}; mention it now and then.`:''}${cfg.focus?` The listener especially likes hearing about: ${cfg.focus}.`:''}
+Write 8 short breaks. Each is 2 or 3 sentences, under 55 words, and is built around one real, well-documented thing from ${y}: news, sports, films, television, the songs and artists on the charts that year, new cars, gadgets, prices or fads. Use a different topic for each break. Use a little slang of the period. Never mention anything that happened after ${y}. Keep it family-friendly and skip tragedies. Plain spoken text only, no stage directions.
+Return only a JSON array of 8 strings.`;
+  try{
+    let v;
+    try{ v=await sampleFn.json(prompt,{modelTier:'quick'}); }
+    catch(e){ if(e&&(e.code==='not_granted')){ sampleFn=null; throw e; } const r=await sampleFn(prompt,{modelTier:'quick'}); v=JSON.parse((r.text.match(/\[[\s\S]*\]/)||['[]'])[0]); }
+    if(v&&!Array.isArray(v)&&Array.isArray(v.breaks)) v=v.breaks;
+    const arr=(Array.isArray(v)?v:[]).filter(x=>typeof x==='string'&&x.length>20).map(x=>x.slice(0,600));
+    if(arr.length) patter[key]=arr;
+  }catch(e){}
+  if(patterBusy===key) patterBusy='';
+  djNote();
+}
+function djNote(){
+  if(state.on&&lampState==='dj') return;
+  $('#dj-src').textContent=patter[patterKey()]?`The DJ has a fresh script for ${state.year}, written by Claude.`:sampleFn?'The DJ reads from the built-in almanac until Claude finishes a script for this year.':'The DJ reads from the built-in almanac.';
+}
+function stopSpeech(){ try{ tts&&tts.stop(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} }
+async function speak(text){
+  const read=wait(1800+text.length*62);
+  if(!cfg.speak) return read;
+  const t0=Date.now();
+  if(tts){ try{ await tts.speak(text,{voice:cfg.voice,rate:1.05}); return; }catch(e){ if(e&&e.code==='not_granted'){ tts=null; voiceUI(); } if(Date.now()-t0>1500) return; } }
+  if('speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined'){
+    try{ await new Promise(res=>{ const u=new SpeechSynthesisUtterance(text); u.rate=1.05; u.onend=u.onerror=()=>res(); speechSynthesis.cancel(); speechSynthesis.speak(u); setTimeout(res,5000+text.length*95); }); if(Date.now()-t0>1500) return; }catch(e){}
+  }
+  return read;
+}
+async function djBreak(){
+  if(!state.on) return;
+  killSong(); const my=epoch;
+  setLamp('dj');
+  const {line,src}=nextLine();
+  $('#dj-text').textContent=line; $('#dj-src').textContent=src;
+  $('#np-title').textContent=`${cfg.dj} on the mic`; $('#np-sub').textContent=`${cfg.call} ${ST[state.station].fs}`;
+  await wait(250); if(my!==epoch) return;
+  await speak(line);
+  if(my!==epoch||!state.on) return;
+  playNext();
+}
+function afterSong(){ played++; if(played%cfg.every===0) djBreak(); else playNext(); }
+
+/* ================= state, settings ================= */
+const state={year:1972,station:0,on:false,vol:.7,source:'radio'};
+const cfg={call:'WDYR',dj:'Skip Marlowe',town:'',vibe:'a smooth, warm late-night voice',focus:'',every:1,len:45,voice:'buttery',speak:true};
+let ST=[];
+function save(){ try{ localStorage.setItem('dialayear',JSON.stringify({year:state.year,station:state.station,vol:state.vol,cfg})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem('dialayear')||'null'); if(!s) return;
+  if(s.year>=Y0&&s.year<=Y1) state.year=s.year|0; if(s.station>=0&&s.station<5) state.station=s.station|0; if(s.vol>=0&&s.vol<=1) state.vol=+s.vol;
+  if(s.cfg) for(const k in cfg) if(typeof s.cfg[k]===typeof cfg[k]) cfg[k]=s.cfg[k]; }catch(e){} }
+
+/* ================= radio faces ================= */
+const knob=(k,label)=>`<div class="knob" data-knob="${k}" role="slider" tabindex="0" aria-label="${label}" aria-valuemin="0" aria-valuemax="100"></div>`;
+const pres=(cls,lab)=>ST.map((s,i)=>`<button class="${cls}" data-preset="${i}" aria-pressed="false" aria-label="Preset ${i+1}, ${esc(s.n)}">${lab(s,i)}</button>`).join('');
+const bars=n=>`<div class="bars" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
+const FACE={
+A:y=>{const cd=y>=1953&&y<=1963;return `<div class="radio fA"><div class="bezel">
+  <div class="kw">${knob('vol','Volume')}<span>VOLUME</span></div>
+  <div><div class="dial"><div class="nums">${[55,70,90,110,130,160].map(n=>`<i style="--p:${amPos(n*10)}">${n}</i>`).join('')}</div><div class="ticks"></div>
+    ${cd?`<b class="cd" style="--p:${amPos(640)}" title="CONELRAD">&#9650;</b><b class="cd" style="--p:${amPos(1240)}" title="CONELRAD">&#9650;</b>`:''}
+    <div class="needle"></div><em class="script">Dial-a-Year</em><small class="tech">${y<1958?'VACUUM TUBE':'ALL-TRANSISTOR'}</small></div>
+  <div class="pushes">${pres('push',s=>esc(s.ab))}</div></div>
+  <div class="kw">${knob('tune','Tuning')}<span>TUNING</span></div></div></div>`},
+B:y=>`<div class="radio fB"><div class="plate"><div class="top">
+  <div class="kw">${knob('vol','Volume')}<span>VOLUME</span></div>
+  <div><div class="dial"><div class="row fm"><b>FM</b>${[88,92,96,100,104,108].map(n=>`<i style="--p:${fmPos(n)}">${n}</i>`).join('')}</div><div class="ticks"></div>
+    <div class="row am"><b>AM</b>${[60,70,80,100,120,140,160].map(n=>`<i style="--p:${amPos(n*10)}">${n}</i>`).join('')}</div>
+    <div class="lamps"><span class="js-band"></span><u>&#9679; FM STEREO</u></div><div class="needle"></div></div>
+  <div class="pushes">${pres('push',s=>esc(s.ab))}</div></div>
+  <div class="kw">${knob('tune','Tuning')}<span>TUNING</span></div></div>
+  <div class="deck"><button class="slot" data-act="src" aria-label="8-track deck: play my music">8-TRACK</button><span class="badge">SOLID STATE</span></div></div></div>`,
+C:y=>`<div class="radio fC">
+  <div><button class="door" data-act="src" aria-label="Cassette deck: play my music"><span class="reel"></span><span class="reel"></span></button>
+    <div class="keys"><button data-act="power" aria-label="Power">PWR</button><button data-act="prev" aria-label="Seek down">&#9664;&#9664;</button><button data-act="next" aria-label="Seek up">&#9654;&#9654;</button><button data-act="src" aria-label="Tape or tuner">TAPE</button></div></div>
+  <div><div class="vfd"><span class="ind"><span class="js-band"></span> &middot; ST &middot; ${y>=1984?'AUTO REVERSE':'LOUD'}</span><span class="freq js-freq"></span><span></span><span class="name js-name"></span></div>
+    <div class="pre">${pres('',(s,i)=>i+1)}</div></div>
+  <div class="side"><div class="eq">${bars(7)}</div><span class="print">GRAPHIC EQ</span>${knob('vol','Volume')}<span class="print">VOL</span></div></div>`,
+D:y=>`<div class="radio fD"><div class="cdslot"></div><div class="print"><span>CD RECEIVER &middot; 45W &times; 4</span><span>${y>=1996?'CD-R &middot; ':''}DETACHABLE FACE</span></div>
+  <div class="body">${knob('vol','Volume')}
+  <div class="lcd"><span class="ind"><span class="js-band"></span>1 &middot; ST &middot; <span class="js-src"></span></span><span class="freq js-freq"></span>${bars(10)}<span class="name js-name"></span></div>
+  <div class="grid">${pres('',(s,i)=>i+1)}<button data-act="src" aria-label="Source: tuner or CD">SRC</button><button data-act="prev" aria-label="Seek down">&#9664;</button><button data-act="next" aria-label="Seek up">&#9654;</button><button data-act="power" aria-label="Power">PWR</button></div></div></div>`,
+E:y=>`<div class="radio fE"><div class="cdslot"></div>
+  <div class="lcd"><span class="freq js-freq"></span><span class="ind"><span class="js-band"></span> &middot; <span class="js-src"></span></span><span class="name js-name"></span></div>
+  <div class="ctl"><div class="grp"><button data-act="power" aria-label="Power">PWR</button><button data-act="radio" aria-label="Radio">FM</button><button data-act="src" aria-label="AUX: play my music">AUX</button><button data-act="prev" aria-label="Seek down">&#9664; SEEK</button><button data-act="next" aria-label="Seek up">SEEK &#9654;</button><button data-act="cue" aria-label="Cue the DJ">INFO</button></div>
+  ${knob('vol','Volume')}
+  <div class="grp">${pres('',(s,i)=>i+1)}<button data-act="next" aria-label="Scan">SCAN</button></div></div>
+  <div class="jack">AUX IN</div></div>`,
+F:y=>`<div class="radio fF"><div class="screen">
+  <div class="status"><span class="js-clock"></span><span>${y>=2020?'5G':'LTE'} &middot; ${cfg.call?esc(cfg.call):''}</span></div>
+  <div class="now"><div class="art js-art"></div><div><div class="name js-name"></div><div class="sub"><span class="js-freq"></span> <span class="js-band"></span> &middot; <span class="js-src"></span></div></div>
+    <div class="vol"><button data-act="vdn" aria-label="Volume down">&minus;</button><div class="volbar"><i></i></div><button data-act="vup" aria-label="Volume up">+</button><button class="pwr" data-act="power" aria-label="Power">&#9211;</button></div></div>
+  <div class="tiles">${pres('',s=>`${esc(s.n)}<small>${s.fs} FM</small>`)}<button data-act="src" aria-label="USB: play my music">My music<small>USB</small></button></div></div></div>`
+};
+const FACECAP={A:'AM only, chrome pushbuttons, one speaker in the dash',B:'AM/FM slide-rule dial with an 8-track deck, set in woodgrain',C:'Cassette deck with digital tuning and a graphic equalizer',
+D:'Detachable-face CD receiver',E:'Factory CD stereo with an AUX jack',F:'Touchscreen'};
+
+function renderFace(){
+  const y=state.year, e=eraOf(y);
+  document.body.className='e'+e;
+  $('#dash').innerHTML=FACE[e](y);
+  let cap=`${y} · ${FACECAP[e]}`;
+  if(e==='A'&&y>=1953&&y<=1963) cap+=' · red triangles mark the CONELRAD civil-defense frequencies';
+  $('#facecap').textContent=cap;
+  $$('#dash .knob').forEach(bindKnob);
+  update();
+}
+function update(){
+  const r=$('#dash .radio'); if(!r) return; const stn=ST[state.station], e=eraOf(state.year), filesOn=state.source==='files'&&files.length>0;
+  r.classList.toggle('on',state.on); r.classList.toggle('files',filesOn); r.classList.toggle('fmband',!stn.am);
+  r.style.setProperty('--pos',stn.am?amPos(stn.f):fmPos(stn.f));
+  $$('.needle',r).forEach(n=>n.style.setProperty('--pos',stn.am?amPos(stn.f):fmPos(stn.f)));
+  $$('[data-preset]',r).forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.preset===state.station&&!filesOn)));
+  $$('.js-freq',r).forEach(x=>x.textContent=filesOn&&e!=='F'?(e==='C'?'TAPE':e==='D'?'CD':'AUX'):stn.fs);
+  $$('.js-band',r).forEach(x=>x.textContent=stn.am?'AM':'FM');
+  $$('.js-name',r).forEach(x=>x.textContent=filesOn?'MY MUSIC':stn.n.toUpperCase());
+  $$('.js-src',r).forEach(x=>x.textContent=filesOn?SRCNAME[e].toUpperCase():(e==='E'&&state.year>=2005?'HD RADIO':'TUNER'));
+  $$('.js-art',r).forEach(x=>{x.style.setProperty('--hue',(state.station*72+state.year*7)%360+'deg'); x.textContent=String(state.year).slice(2);});
+  $$('.js-clock',r).forEach(x=>x.textContent=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
+  $$('[data-knob=vol]',r).forEach(k=>{k.style.setProperty('--v',state.vol); k.setAttribute('aria-valuenow',Math.round(state.vol*100));});
+  $$('[data-knob=tune]',r).forEach(k=>{k.style.setProperty('--v',state.station/4); k.setAttribute('aria-valuenow',state.station*25); k.setAttribute('aria-valuetext',stn.n);});
+  $$('.volbar',r).forEach(v=>v.style.setProperty('--v',state.vol));
+  const p=$('#power'); p.setAttribute('aria-pressed',String(state.on)); p.textContent=state.on?'Turn the radio off':'Turn the radio on';
+  $('#skip').disabled=$('#cue').disabled=!state.on;
+  if(!state.on){ setLamp('off'); ytPrev=null; $('#np-title').textContent=`${cfg.call} ${stn.fs} ${stn.am?'AM':'FM'} · ${stn.n}`; $('#np-sub').textContent=`Turn the radio on to hear ${state.year}.`; if(!$('#dj-text').textContent) $('#dj-text').textContent=builtinPreview(); }
+}
+function builtinPreview(){ const f=FACTS[state.year]||[]; return f[0]?`On the air in ${state.year}: “${f[0]}”`:''; }
+let lampState='off';
+function setLamp(s){ lampState=s; const l=$('#lamp'); l.className='lamp'+(s==='live'?' live':s==='dj'?' dj':''); l.textContent=s==='live'?'Playing':s==='dj'?'On air':'Radio off'; }
+
+function bindKnob(el){
+  const kind=el.dataset.knob, get=()=>kind==='vol'?state.vol:state.station/4;
+  const set=v=>{ v=clamp(v,0,1); if(kind==='vol'){ state.vol=v; setVol(); update(); save(); } else { const s=Math.round(v*4); el.style.setProperty('--v',v); if(s!==state.station) setStation(s); } };
+  let sx,sy,sv,drag=false;
+  el.addEventListener('pointerdown',e=>{drag=true;sx=e.clientX;sy=e.clientY;sv=get();el.setPointerCapture(e.pointerId);e.preventDefault();});
+  el.addEventListener('pointermove',e=>{ if(drag) set(sv+((sy-e.clientY)+(e.clientX-sx))/140); });
+  const up=()=>{ if(drag){drag=false; update();} }; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
+  el.addEventListener('keydown',e=>{ const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key]; if(d){ e.preventDefault(); set(get()+d*(kind==='vol'?.05:.25)); } });
+  el.addEventListener('wheel',e=>{ e.preventDefault(); set(get()+(e.deltaY<0?1:-1)*(kind==='vol'?.04:.25)); },{passive:false});
+}
+
+/* ================= actions ================= */
+let retuneTimer=null;
+function retune(){
+  if(!state.on||!AC) return;
+  killSong(); staticBurst(); applyEra(); clearTimeout(retuneTimer);
+  $('#np-title').textContent='Tuning…'; $('#np-sub').textContent='';
+  const my=epoch; retuneTimer=setTimeout(()=>{ if(my===epoch){ playNext(); loadPatter(); } },420);
+}
+function setStation(i){ state.station=(i+5)%5; if(state.source==='files') state.source='radio'; update(); save(); retune(); }
+function setYear(y){
+  y=clamp(Math.round(y),Y0,Y1); if(y===state.year&&ST.length) return;
+  state.year=y; ST=stationsFor(y);
+  String(y).split('').forEach((d,i)=>$$('#odo .strip')[i].style.setProperty('--d',d));
+  $('#odo').setAttribute('aria-label','Year '+y); $('#yr').value=y;
+  $$('#decades button').forEach(b=>b.setAttribute('aria-pressed',String(Math.floor(y/10)*10===+b.dataset.d)));
+  $('#lk-yt').href='https://www.youtube.com/results?search_query='+encodeURIComponent('top hit songs of '+y);
+  $('#lk-yt').textContent=`Search the hits of ${y}`;
+  $('#lk-wp').href=`https://en.wikipedia.org/wiki/${y}_in_music`; $('#lk-wp').textContent=`${y} in music`;
+  djIdx=0; if(!state.on) $('#dj-text').textContent='';
+  renderFace(); save(); djNote(); retune();
+}
+async function power(on){
+  if(on===state.on) return;
+  state.on=on;
+  if(on){ initAudio(); try{ await AC.resume(); }catch(e){} applyEra(); played=0; update(); staticBurst(); const my=epoch; setTimeout(()=>{ if(state.on&&my===epoch) playNext(); },350); loadPatter(); }
+  else { if(AC){ killSong(); applyEra(); } $('#dj-text').textContent=''; update(); djNote(); }
+}
+function toggleSource(){
+  if(!files.length){ $('#np-sub').textContent="Nothing in the deck. This radio only plays what's on the air."; return; }
+  state.source=state.source==='files'?'radio':'files'; update(); if(state.on) retune(); else power(true);
+}
+$('#dash').addEventListener('click',e=>{
+  const b=e.target.closest('[data-preset],[data-act]'); if(!b) return;
+  if(b.dataset.preset!==undefined){ if(!state.on) power(true); setStation(+b.dataset.preset); return; }
+  const a=b.dataset.act;
+  if(a==='power') power(!state.on);
+  else if(a==='prev') setStation(state.station-1);
+  else if(a==='next') setStation(state.station+1);
+  else if(a==='vdn'||a==='vup'){ state.vol=clamp(state.vol+(a==='vup'?.08:-.08),0,1); setVol(); update(); save(); }
+  else if(a==='src') toggleSource();
+  else if(a==='radio'){ if(state.source==='files'){ state.source='radio'; update(); retune(); } }
+  else if(a==='cue'){ if(state.on) djBreak(); }
+});
+$('#power').addEventListener('click',()=>power(!state.on));
+$('#skip').addEventListener('click',()=>retune());
+$('#cue').addEventListener('click',()=>djBreak());
+$('#yr-dn').addEventListener('click',()=>setYear(state.year-1));
+$('#yr-up').addEventListener('click',()=>setYear(state.year+1));
+$('#yr').addEventListener('input',e=>setYear(+e.target.value));
+function fillForm(){ $('#cfg-call').value=cfg.call; $('#cfg-dj').value=cfg.dj; $('#cfg-town').value=cfg.town; $('#cfg-vibe').value=cfg.vibe; $('#cfg-focus').value=cfg.focus; $('#cfg-every').value=cfg.every; $('#cfg-len').value=cfg.len; $('#cfg-voice').value=cfg.voice; $('#cfg-speak').checked=cfg.speak; }
+$('#cfg').addEventListener('submit',e=>{
+  e.preventDefault();
+  cfg.call=($('#cfg-call').value.trim().toUpperCase()||'WDYR').slice(0,8); cfg.dj=($('#cfg-dj').value.trim()||'Skip Marlowe').slice(0,30); cfg.town=$('#cfg-town').value.trim().slice(0,40);
+  cfg.vibe=$('#cfg-vibe').value; cfg.focus=$('#cfg-focus').value.trim().slice(0,80); cfg.every=+$('#cfg-every').value||1; cfg.len=+$('#cfg-len').value||45; cfg.voice=$('#cfg-voice').value; cfg.speak=$('#cfg-speak').checked;
+  fillForm(); save(); renderFace(); djIdx=0; djNote(); if(state.on) loadPatter();
+  $('#cfg-note').textContent=`Saved. ${cfg.call} is on the air with ${cfg.dj}. This stays in your browser only.`;
+});
+function voiceUI(){ $('#voice-wrap').hidden=!tts; }
+
+/* ================= boot ================= */
+(function boot(){
+  load();
+  $('#odo').innerHTML=Array(4).fill('<span class="wheel"><span class="strip">'+[...'0123456789'].map(d=>`<b>${d}</b>`).join('')+'</span></span>').join('');
+  $('#decades').innerHTML=[1950,1960,1970,1980,1990,2000,2010,2020].map(d=>`<button type="button" data-d="${d}" aria-pressed="false">${d}s</button>`).join('');
+  $('#decades').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setYear(+b.dataset.d+(b.dataset.d==='1970'?2:b.dataset.d==='2020'?4:5)); });
+  fillForm(); voiceUI();
+  const y=state.year; state.year=0; setYear(y);
+  setInterval(()=>{ if(song) sched(); },90);
+  const buf=new Uint8Array(32);
+  (function meter(){ requestAnimationFrame(meter); const bs=$$('#dash .bars i'); if(!bs.length) return;
+    if(state.on&&analyser){ analyser.getByteFrequencyData(buf); bs.forEach((b,i)=>b.style.setProperty('--h',(buf[1+Math.floor(i*20/bs.length)]/255).toFixed(2))); } else bs.forEach(b=>b.style.setProperty('--h',.06)); })();
+  (async()=>{ try{ const use=window.claude&&window.claude.use; if(!use) return; const [s,t]=await Promise.all([use('sample'),use('tts')]); sampleFn=s||null; tts=t||null; }catch(e){} voiceUI(); djNote(); if(state.on) loadPatter(); })();
+})();
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
